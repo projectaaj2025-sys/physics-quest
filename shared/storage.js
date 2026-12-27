@@ -505,6 +505,10 @@ const Storage = {
         if (limits && limits.metrics) {
             added.forEach(row => { row.metrics = true; });
         }
+        const taskCount = limits ? this.normalizeTaskCount(limits.taskCount) : null;
+        if (taskCount) {
+            added.forEach(row => { row.taskCount = taskCount; });
+        }
         assignments.push(...added);
         this.save(this.KEYS.ASSIGNMENTS, assignments);
         return added;
@@ -625,6 +629,8 @@ const Storage = {
             item.attempts = limits.attempts;
         }
         if (assignment.metrics) item.metrics = true;
+        const taskCount = this.normalizeTaskCount(assignment.taskCount);
+        if (taskCount) item.taskCount = taskCount;
         assignments.push(item);
         this.save(this.KEYS.ASSIGNMENTS, assignments);
         return item;
@@ -723,7 +729,9 @@ const Storage = {
             note: String(a.note || "").trim(),
             classId: String(a.classId || "").trim(),
             className: String(a.className || "").trim(),
-            assignedAt: a.assignedAt || new Date().toISOString()
+            assignedAt: a.assignedAt || new Date().toISOString(),
+            // Число заданий из назначения должно доехать до ученика и по файлу.
+            taskCount: this.normalizeTaskCount(a.taskCount) || undefined
         })).filter(a => !known.has(a.id));
         this.save(this.KEYS.ASSIGNMENTS, current.concat(clean));
         const normalizedAssignments = this.getAssignments();
@@ -966,6 +974,42 @@ const Storage = {
     // Итоговые лимиты для старта уровня: назначение важнее профиля.
     resolveQuestLimits(code) {
         return this.getAssignmentLimits(code) || this.getQuestLimits();
+    },
+
+    // Число заданий в уроке: ученик выбирает перед стартом (10 — короткий
+    // вариант, 20 — полный), учитель может задать своё число в назначении.
+    // Назначение учителя важнее выбора ученика, как и лимиты подсказок.
+    normalizeTaskCount(value) {
+        const n = Number(value);
+        return n === 10 || n === 20 ? n : null;
+    },
+
+    getAssignmentTaskCount(code) {
+        const normalized = this.normalizeAssignmentCode(code);
+        if (!normalized) return null;
+        const row = this.getAssignments().find(item =>
+            this.normalizeAssignmentCode(item.assignmentCode) === normalized &&
+            this.normalizeTaskCount(item.taskCount) !== null
+        );
+        return row ? this.normalizeTaskCount(row.taskCount) : null;
+    },
+
+    getTaskCountPreference() {
+        return this.normalizeTaskCount(this.getSettings().taskCount) || 20;
+    },
+
+    setTaskCountPreference(taskCount) {
+        const normalized = this.normalizeTaskCount(taskCount);
+        if (!normalized) return this.getTaskCountPreference();
+        this.setSettings({ taskCount: normalized });
+        return normalized;
+    },
+
+    // Итоговое число заданий: назначение учителя > явный выбор > профиль > 20.
+    resolveTaskCount(code, explicit) {
+        return this.getAssignmentTaskCount(code)
+            || this.normalizeTaskCount(explicit && typeof explicit === "object" ? explicit.taskCount : explicit)
+            || this.getTaskCountPreference();
     },
 
     getSettings() {

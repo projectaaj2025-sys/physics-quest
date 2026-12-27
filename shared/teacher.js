@@ -225,13 +225,15 @@ const Teacher = {
         return ` · ${I18n.t("mark10Short", PQMarks.tenPoint(accuracy))}`;
     },
 
-    // Селекты «подсказок» и «попыток» в формах назначения
-    readLimitsFromForm(hintsId, attemptsId) {
+    // Селекты «подсказок», «попыток» и числа заданий в формах назначения
+    readLimitsFromForm(hintsId, attemptsId, taskCountId) {
         const hintsField = document.getElementById(hintsId);
         const attemptsField = document.getElementById(attemptsId);
+        const taskCountField = taskCountId ? document.getElementById(taskCountId) : null;
         return {
             hints: hintsField ? Number(hintsField.value) : Storage.DEFAULT_QUEST_LIMITS.hints,
-            attempts: attemptsField ? Number(attemptsField.value) : Storage.DEFAULT_QUEST_LIMITS.attempts
+            attempts: attemptsField ? Number(attemptsField.value) : Storage.DEFAULT_QUEST_LIMITS.attempts,
+            taskCount: taskCountField ? (Number(taskCountField.value) === 10 ? 10 : 20) : 20
         };
     },
 
@@ -248,7 +250,7 @@ const Teacher = {
             return;
         }
         const levelId = levelInput.value.indexOf("custom:") === 0 ? levelInput.value : parseInt(levelInput.value, 10);
-        const limits = this.readLimitsFromForm("class-assignment-hints", "class-assignment-attempts");
+        const limits = this.readLimitsFromForm("class-assignment-hints", "class-assignment-attempts", "class-assignment-tasks");
         const added = Storage.addAssignmentsForClass(classId, levelId, noteInput.value, limits);
         if (!added.length) {
             showNotification(I18n.t("classNeedStudents"), "warning");
@@ -274,7 +276,7 @@ const Teacher = {
             showNotification(I18n.t("assignmentNeedLevel"), "warning");
             return;
         }
-        const limits = this.readLimitsFromForm("assignment-hints", "assignment-attempts");
+        const limits = this.readLimitsFromForm("assignment-hints", "assignment-attempts", "assignment-tasks");
         const saved = Storage.addAssignment({
             studentName,
             playerId,
@@ -282,7 +284,8 @@ const Teacher = {
             levelId: levelInput.value.indexOf("custom:") === 0 ? levelInput.value : parseInt(levelInput.value, 10),
             note: noteInput.value,
             hints: limits.hints,
-            attempts: limits.attempts
+            attempts: limits.attempts,
+            taskCount: limits.taskCount
         });
         nameInput.value = "";
         idInput.value = "";

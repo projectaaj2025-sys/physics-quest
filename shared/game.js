@@ -424,10 +424,15 @@ const Game = {
     },
 
     // ============ ЗАПУСК УРОВНЯ ============
-    startLevel(levelId, assignmentCode = "") {
+    // taskCount — число заданий в уроке (10 или 20): выбор ученика перед
+    // стартом или null. Назначение учителя с taskCount важнее выбора ученика.
+    startLevel(levelId, assignmentCode = "", taskCount = null) {
         const parsedLvl = typeof parseLevelRef === "function" ? parseLevelRef(levelId) : { levelId };
         levelId = parsedLvl.levelId;
         this.activeAssignmentCode = Storage.normalizeAssignmentCode(assignmentCode);
+        this.levelTaskCount = (typeof Storage.resolveTaskCount === "function")
+            ? Storage.resolveTaskCount(this.activeAssignmentCode, taskCount)
+            : ((taskCount === 10 || taskCount === 20) ? taskCount : 20);
         // Назначение учителя важнее профиля: учитель мог урезать подсказки
         // и число попыток именно для этой работы.
         const questLimits = (typeof Storage.resolveQuestLimits === "function")
@@ -464,10 +469,11 @@ const Game = {
         const matchingLevelTasks = Teacher.getAllTasks().filter(t =>
             t.topic === lessonKeyStr || (this.levelConfig.topics || []).includes(t.topic)
         );
-        // В пуле теперь 22 задания: 20 основных + 2 бытовых. Порог уровня
-        // остаётся 20/20, а практические вопросы гарантированно попадут в эти 20.
-        const configuredTaskTotal = Number(this.levelConfig.tasksTotal) || 20;
-        // План уровня: 20 случайных заданий из пула темы, собранных при старте.
+        // Число заданий в заходе: выбранные 10 или 20 (назначение учителя —
+        // в приоритете). Для коротких пользовательских уроков план сам
+        // обрежется по размеру пула. Порог победы = все задания плана.
+        const configuredTaskTotal = this.levelTaskCount || (Number(this.levelConfig.tasksTotal) || 20);
+        // План уровня: случайные задания из пула темы, собранные при старте.
         // Так каждый заход даёт новый набор, без повторов, со всеми типами заданий.
         // образец из «Теории перед уровнем» не должен попадаться в самом забеге
         const theorySampleId = (window.PQProblemSolver && typeof PQProblemSolver.theorySampleId === "function")

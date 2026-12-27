@@ -2416,6 +2416,41 @@ html[data-theme="dark"] .task-feedback.correct {
     margin: 0 auto 18px;
 }
 .rpg-mission-meta .rpg-chip { font-size: 11px; }
+.pq-task-count {
+    max-width: 560px;
+    margin: 0 auto 16px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 2px solid rgba(0, 184, 212, 0.35);
+    background: linear-gradient(160deg, #ffffff 0%, #f2fbff 100%);
+    text-align: center;
+}
+.pq-task-count-label {
+    font-size: 12px; font-weight: 900; letter-spacing: .04em;
+    color: var(--ink); margin-bottom: 9px;
+}
+.pq-task-count-options { display: flex; gap: 10px; justify-content: center; }
+.pq-task-count-btn {
+    flex: 1; max-width: 210px;
+    border: 2px solid rgba(0, 139, 163, 0.3); border-radius: 14px;
+    background: #fff; color: var(--ink);
+    padding: 9px 12px; cursor: pointer; font: inherit;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    transition: border-color .18s, box-shadow .18s, transform .18s;
+}
+.pq-task-count-btn b { font-size: 22px; line-height: 1.1; }
+.pq-task-count-btn small { font-size: 10.5px; font-weight: 800; color: var(--text-dim); line-height: 1.3; }
+.pq-task-count-btn:hover:not(:disabled),
+.pq-task-count-btn:focus-visible:not(:disabled) {
+    border-color: #00b8d4; transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(0, 184, 212, 0.2); outline: none;
+}
+.pq-task-count-btn.selected {
+    border-color: #00a2b7; background: #e6f9fd;
+    box-shadow: 0 0 0 3px rgba(0, 184, 212, 0.18), 0 8px 18px rgba(0, 184, 212, 0.16);
+}
+.pq-task-count-btn:disabled { opacity: .45; cursor: not-allowed; }
+.pq-task-count-note { margin: 8px 0 0; font-size: 11px; font-weight: 800; color: var(--text-dim); line-height: 1.4; }
 .rpg-mission-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));

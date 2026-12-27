@@ -23,7 +23,7 @@
             if (m) m.setAttribute("content", t === "dark" ? "#081121" : "#eef4fb");
         })();
     </script>
-    <link rel="stylesheet" href="./shared/platform.css?v=3">
+    <link rel="stylesheet" href="./shared/platform.css?v=4">
 </head>
 <body>
 <!-- Экран загрузки -->
@@ -188,6 +188,13 @@
                         <option value="8">8</option>
                         <option value="9">9</option>
                         <option value="10">10</option>
+                        </select>
+                    </label>
+                    <label class="quest-limit">
+                        <span data-i18n="questTaskCountLabel">Заданий в уроке (10 или 20)</span>
+                        <select id="profile-tasks">
+                        <option value="10">10</option>
+                        <option value="20" selected>20</option>
                         </select>
                     </label>
                 </div>
@@ -500,6 +507,13 @@
                         <option value="10">10</option>
                         </select>
                     </div>
+                    <div class="form-group">
+                        <label for="class-assignment-tasks" data-i18n="questTaskCountLabel">Заданий в уроке (10 или 20)</label>
+                        <select id="class-assignment-tasks">
+                        <option value="10">10</option>
+                        <option value="20" selected>20</option>
+                        </select>
+                    </div>
                     <button type="button" class="btn btn-primary" id="btn-assign-class">
                         <span data-i18n="assignToClass">👥 Назначить всему классу</span>
                     </button>
@@ -553,6 +567,13 @@
                         <option value="8">8</option>
                         <option value="9">9</option>
                         <option value="10">10</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="assignment-tasks" data-i18n="questTaskCountLabel">Заданий в уроке (10 или 20)</label>
+                    <select id="assignment-tasks">
+                        <option value="10">10</option>
+                        <option value="20" selected>20</option>
                     </select>
                 </div>
                 <button type="button" class="btn btn-primary" id="btn-add-assignment">

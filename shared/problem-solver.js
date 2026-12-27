@@ -583,7 +583,8 @@
     }
 
     function formulaCard(task) {
-        const grade = gradeOf(task);
+        // Только формулы самой задачи и параграфа её темы: общая подборка
+        // по классу показывала формулы чужих уроков.
         const list = [];
         const push = (f) => {
             const clean = String(f || "").replace(/^>\s*/, "").trim();
@@ -592,9 +593,6 @@
         };
         taskFormula(task) && push(taskFormula(task));
         conspectFormulas(task && task.topic).forEach(push);
-        if (list.length < 3) {
-            (CURRICULUM[grade] || CURRICULUM[8]).forEach((f) => { if (list.length < 6) push(f); });
-        }
         return list.slice(0, 8);
     }
 
@@ -830,6 +828,10 @@
         const givens = parseGivens(question, task);
         let formula = taskFormula(task);
         let fromConspectus = false;
+        // genericFormula — формула взята из общей подборки класса, а не из
+        // задачи/параграфа. Такой формулой нельзя подменять разбор в теории:
+        // она может не иметь отношения к теме урока.
+        let genericFormula = false;
         if (!formula) {
             const list = conspectFormulas(task && task.topic);
             if (list.length) { formula = list[0]; fromConspectus = true; }
@@ -838,6 +840,7 @@
             const grade = gradeOf(task);
             formula = (CURRICULUM[grade] || CURRICULUM[8])[0];
             fromConspectus = true;
+            genericFormula = true;
         }
         const parts = splitFormula(normalizeFormula(formula));
         const symbolsSi = symbolValues(givens, false);
@@ -914,6 +917,7 @@
             lang,
             givens,
             formula,
+            genericFormula,
             fromConspectus,
             parts,
             substituted,
@@ -984,18 +988,32 @@
             ? conversions.map((i) => `${i.label} = ${i.siText}`).join("; ")
             : pack.convertNone;
 
+        // Чужая (общая по классу) формула не подходит для разбора по теме урока:
+        // показываем объяснение из самой задачи, а не первую формулу CURRICULUM.
+        const hasRealFormula = !data.genericFormula && !!data.formula;
+        const explanationText = pick(data.task && data.task.explanation);
+        const explanationLabel = { ru: "Объяснение", kk: "Түсіндірме", en: "Explanation" }[lang] || "Объяснение";
+
         const steps = [];
-        steps.push(`<li><b>1.</b> ${esc(pack.stepFormula)}: <span class="pq-formula-inline">${rich(data.formula)}</span></li>`);
-        if (data.givens.length) {
+        if (hasRealFormula) {
+            steps.push(`<li><b>1.</b> ${esc(pack.stepFormula)}: <span class="pq-formula-inline">${rich(data.formula)}</span></li>`);
+        } else if (explanationText) {
+            steps.push(`<li><b>1.</b> ${esc(explanationLabel)}: ${esc(explanationText)}</li>`);
+        } else {
+            steps.push(`<li><b>1.</b> ${esc(pack.noFormulas)}</li>`);
+        }
+        if (data.givens.length && hasRealFormula) {
             steps.push(`<li><b>2.</b> ${esc(pack.stepSub)}: <span class="pq-formula-inline">${rich(data.parts ? data.parts.lhs + " = " + data.substituted : "—")}</span></li>`);
             if (isFinite(data.numeric)) {
                 const unit = data.task && data.task.type === "numeric" ? (data.task.unit || unitFromQuestion(data.task) || "") : "";
                 // Ответ не показываем сразу: задача должна учить оформлению,
                 // а не выдавать готовое число. Расчёт открывается по кнопке.
-                steps.push(`<li class="pq-step-answer" hidden><b>3.</b> ${esc(pack.stepCalc)}: <span class="pq-formula-inline">${rich(data.parts.lhs)} = ${esc(fmt(data.numeric))} ${esc(unit)}</span></li>`);
+                steps.push(`<li class="pq-step-answer is-hidden" hidden><b>3.</b> ${esc(pack.stepCalc)}: <span class="pq-formula-inline">${rich(data.parts.lhs)} = ${esc(fmt(data.numeric))} ${esc(unit)}</span></li>`);
             } else if (!data.reliable && data.parts) {
                 steps.push(`<li><b>3.</b> ${esc(pack.stepCalc)}: <span class="pq-formula-inline">${esc(data.parts.lhs)} = ?</span> — ${esc({ ru: "подставь свои значения", kk: "өз мәндеріңді қой", en: "substitute your values" }[lang])}</li>`);
             }
+        } else if (data.givens.length) {
+            steps.push(`<li><b>2.</b> ${esc(pack.noDataShort)}</li>`);
         } else {
             steps.push(`<li><b>2.</b> ${esc(pack.noDataShort)}</li>`);
         }
@@ -1020,8 +1038,8 @@
                     <ol class="pq-steps"><li>${esc({ ru: "Вспоминаем нужное определение или постоянную.", kk: "Қажетті анықтаманы немесе тұрақтыны еске түсіреміз.", en: "Recall the needed definition or constant." }[lang])}</li>
                     <li>${esc({ ru: "Записываем ответ с единицей измерения.", kk: "Жауапты өлшем бірлігімен жазамыз.", en: "Write the answer with a unit." }[lang])}</li></ol>
                     <div class="pq-answer-slot">
-                        <button type="button" class="pq-solver-reveal" id="pq-solver-reveal">${esc(pack.showAnswer)}</button>
-                        <div class="pq-answer-value" id="pq-answer-value" hidden><span class="pq-answer-label">${esc(pack.answer)}</span><b>${esc(answer)}</b></div>
+                        <button type="button" class="pq-solver-reveal" aria-expanded="false" aria-controls="pq-answer-value">${esc(pack.showAnswer)}</button>
+                        <div class="pq-answer-value is-hidden" hidden><span class="pq-answer-label">${esc(pack.answer)}</span><b>${esc(answer)}</b></div>
                     </div>
                 </section>
             </div>`;
@@ -1041,8 +1059,10 @@
                 </section>
                 <section class="pq-solver-block pq-block-formula">
                     <h4>📐 ${esc(pack.formula)}</h4>
-                    <div class="pq-formula-big">${rich(data.formula)}</div>
-                    <p class="pq-solver-hint">${esc(pack.stepFormula)}.</p>
+                    ${hasRealFormula
+                        ? `<div class="pq-formula-big">${rich(data.formula)}</div>
+                           <p class="pq-solver-hint">${esc(pack.stepFormula)}.</p>`
+                        : `<p class="pq-si-note">${esc(explanationText || pack.noFormulas)}</p>`}
                 </section>
                 <section class="pq-solver-block pq-block-solution">
                     <h4>✏️ ${esc(pack.solution)}</h4>
@@ -1054,8 +1074,8 @@
                     <ol class="pq-steps">${steps.join("")}</ol>
                     ${unknownNote}
                     <div class="pq-answer-slot">
-                        <button type="button" class="pq-solver-reveal" id="pq-solver-reveal">${esc(pack.showAnswer)}</button>
-                        <div class="pq-answer-value" id="pq-answer-value" hidden>
+                        <button type="button" class="pq-solver-reveal" aria-expanded="false" aria-controls="pq-answer-value">${esc(pack.showAnswer)}</button>
+                        <div class="pq-answer-value is-hidden" hidden>
                             <span class="pq-answer-label">${esc(pack.answer)}</span>
                             <b>${esc(answer)}</b>
                         </div>
@@ -1105,59 +1125,151 @@
     const state = { revealed: false };
 
     function bindReveal(panel) {
-        const reveal = panel.querySelector("#pq-solver-reveal");
-        if (!reveal) return;
-        reveal.addEventListener("click", () => {
-            state.revealed = !state.revealed;
-            const slot = panel.querySelector("#pq-answer-value");
-            if (slot) slot.hidden = !state.revealed;
-            panel.querySelectorAll(".pq-step-answer").forEach((el) => { el.hidden = !state.revealed; });
-            reveal.textContent = state.revealed ? tr("hideAnswer") : tr("showAnswer");
-            try { if (window.PQSound) PQSound.play("energy"); } catch (e) {}
+        // Состояние кнопки определяем по самому слоту ответа, а не по общей
+        // переменной: панель может перерисовываться, и тогда флажок расходится
+        // с тем, что видно на экране. Класс is-hidden дублирует атрибут hidden
+        // (у .pq-answer-value задан display:inline-flex, который перекрывал hidden).
+        panel.querySelectorAll(".pq-solver-reveal").forEach((reveal) => {
+            reveal.addEventListener("click", () => {
+                const slotWrap = reveal.closest ? reveal.closest(".pq-answer-slot") : null;
+                const slot = (slotWrap && slotWrap.querySelector(".pq-answer-value"))
+                    || panel.querySelector(".pq-answer-value");
+                const revealed = slot ? slot.hidden : reveal.getAttribute("aria-expanded") !== "true";
+                state.revealed = revealed;
+                if (slot) {
+                    slot.hidden = !revealed;
+                    slot.classList.toggle("is-hidden", !revealed);
+                }
+                panel.querySelectorAll(".pq-step-answer").forEach((el) => {
+                    el.hidden = !revealed;
+                    el.classList.toggle("is-hidden", !revealed);
+                });
+                reveal.setAttribute("aria-expanded", String(revealed));
+                reveal.textContent = revealed ? tr("hideAnswer") : tr("showAnswer");
+                try { if (window.PQSound) PQSound.play("energy"); } catch (e) {}
+            });
         });
     }
 
     function levelConfigFor(levelId) {
+        try {
+            if (typeof getLevelConfig === "function") {
+                const cfg = getLevelConfig(levelId);
+                if (cfg) return cfg;
+            }
+        } catch (e) {}
         try {
             if (typeof LEVELS_CONFIG === "undefined" || !Array.isArray(LEVELS_CONFIG)) return null;
             return LEVELS_CONFIG.find((l) => String(l.id) === String(levelId)) || null;
         } catch (e) { return null; }
     }
 
-    function levelPool(levelId) {
+    function allTasksForTheory() {
         try {
             if (typeof Teacher === "undefined" || typeof Teacher.getAllTasks !== "function") return [];
+            return Teacher.getAllTasks() || [];
+        } catch (e) { return []; }
+    }
+
+    // Задания строго по теме именно этого урока (а не по широкой теме главы):
+    //   tier 0 — привязаны к уроку: topic === "lesson:<id>" (7 кл. и задания
+    //            учителя) или topic === "custom:<id>" (урок учителя);
+    //   tier 1 — параграф урока: topic === chapter ("p12" в 8–9 кл.) или
+    //            лабораторная работа: topic === kind ("lab3");
+    //   tier 2 — тема из конфига уровня, которая встречается только у этого
+    //            уровня (например, "safety" у урока техники безопасности).
+    // Широкие темы главы 7 класса ("kinematics", "pressure", …) сюда не входят:
+    // из-за них раньше на уроках §21–§29 показывалась одна и та же задача
+    // про давление бруска.
+    function strictLevelTasks(levelId) {
+        const cfg = levelConfigFor(levelId);
+        const all = allTasksForTheory();
+        if (!cfg || !all.length) return [];
+        const idStr = String(levelId);
+        const lessonKey = idStr.indexOf("custom:") === 0 ? idStr : "lesson:" + idStr;
+        const topicUse = {};
+        try {
+            if (typeof LEVELS_CONFIG !== "undefined" && Array.isArray(LEVELS_CONFIG)) {
+                LEVELS_CONFIG.forEach((l) => (l.topics || []).forEach((t) => { topicUse[t] = (topicUse[t] || 0) + 1; }));
+            }
+        } catch (e) {}
+        const byTier = new Map();
+        const add = (task, tier) => {
+            if (!task || !task.id) return;
+            const key = String(task.id);
+            if (!byTier.has(key) || tier < byTier.get(key).tier) byTier.set(key, { task, tier });
+        };
+        all.forEach((task) => {
+            if (!task) return;
+            if (task.topic === lessonKey) add(task, 0);
+            else if (cfg.chapter && /^p\d+$/.test(String(cfg.chapter)) && task.topic === cfg.chapter) add(task, 1);
+            else if (cfg.kind && /^lab\d+$/.test(String(cfg.kind)) && task.topic === cfg.kind) add(task, 1);
+            else if (Array.isArray(cfg.topics) && cfg.topics.indexOf(task.topic) >= 0 && topicUse[task.topic] === 1) add(task, 2);
+        });
+        return Array.from(byTier.values()).sort((a, b) => a.tier - b.tier);
+    }
+
+    // Широкий пул уровня (тема главы + задания урока) — запасной вариант,
+    // только если у урока нет собственных заданий.
+    function levelPool(levelId) {
+        try {
             const cfg = levelConfigFor(levelId);
             const topics = (cfg && Array.isArray(cfg.topics)) ? cfg.topics : [];
-            const lessonKey = "lesson:" + String(levelId);
-            return Teacher.getAllTasks().filter((t) => t && (
+            const idStr = String(levelId);
+            const lessonKey = idStr.indexOf("custom:") === 0 ? idStr : "lesson:" + idStr;
+            return allTasksForTheory().filter((t) => t && (
                 t.topic === lessonKey || topics.indexOf(t.topic) >= 0
             ));
         } catch (e) { return []; }
     }
 
-    // Пример задачи уровня: расчётная задача с числовыми данными.
-    // Выбор детерминированный и не зависит от языка интерфейса — считаем «Дано»
-    // по русскому тексту, чтобы пример не менялся при переключении языка.
+    function scoreTheoryCandidate(row, index) {
+        const task = row.task;
+        const ruText = task.question && typeof task.question === "object"
+            ? (task.question.ru || task.question.en || task.question.kk || "")
+            : String(task.question || "");
+        let givens = 0;
+        try { givens = parseGivens(ruText, task).length; } catch (e) { givens = 0; }
+        const numericAnswer = Number.isFinite(Number(task.correctAnswer));
+        let score = (3 - Math.min(row.tier || 3, 3)) * 4
+            + Math.min(givens, 4) * 6 + (givens >= 2 ? 12 : 0) + (givens >= 1 ? 4 : 0)
+            + (task.type === "numeric" ? 6 : 0) + (numericAnswer ? 6 : 0);
+        if (taskFormula(task)) score += 10;
+        else if (conspectFormulas(task.topic).length) score += 6;
+        // Разбор примера должен сходиться: подстановка даёт верный ответ.
+        try {
+            const data = analyze(task);
+            if (data && data.reliable && data.givens.length) score += 20;
+            if (data && data.genericFormula) score -= 25;
+        } catch (e) {}
+        return { task, tier: row.tier, givens, score, index };
+    }
+
+    function pickTheoryCandidate(rows) {
+        const scored = rows.map(scoreTheoryCandidate);
+        const calculational = scored.filter((row) => row.givens > 0
+            || (row.task.type === "numeric" && Number.isFinite(Number(row.task.correctAnswer))));
+        const usable = calculational.length ? calculational : scored;
+        usable.sort((a, b) => (b.score - a.score) || ((a.tier || 3) - (b.tier || 3)) || (a.index - b.index));
+        return usable[0] || null;
+    }
+
+    // Пример задачи уровня: задача строго по теме урока (см. strictLevelTasks),
+    // предпочтительно расчётная. «Дано» считаем по русскому тексту, чтобы
+    // пример не менялся при переключении языка.
     const sampleCache = {};
     function theorySample(levelId) {
         const key = String(levelId);
         if (Object.prototype.hasOwnProperty.call(sampleCache, key)) return sampleCache[key];
-        const pool = levelPool(levelId);
-        const scored = pool.map((task) => {
-            const ruText = task.question && typeof task.question === "object"
-                ? (task.question.ru || task.question.en || task.question.kk || "")
-                : String(task.question || "");
-            let givens = 0;
-            try { givens = parseGivens(ruText, task).length; } catch (e) { givens = 0; }
-            const hasFormula = !!taskFormula(task);
-            const numericAnswer = Number.isFinite(Number(task.correctAnswer));
-            const score = givens * 6 + (givens >= 2 ? 12 : 0) + (numericAnswer ? 6 : 0)
-                + (hasFormula ? 4 : 0) + (task.type === "numeric" ? 3 : 0);
-            return { task, score, givens };
-        }).filter((row) => row.givens > 0 || row.task.type === "numeric");
-        scored.sort((a, b) => b.score - a.score);
-        const result = (scored[0] && scored[0].task) || pool[0] || null;
+        const strict = strictLevelTasks(levelId).map((row, index) => ({ task: row.task, tier: row.tier, index }));
+        let result = null;
+        const picked = strict.length ? pickTheoryCandidate(strict) : null;
+        if (picked) result = picked.task;
+        if (!result) {
+            const broad = levelPool(levelId).map((task, index) => ({ task, tier: 3, index }));
+            const broadPicked = broad.length ? pickTheoryCandidate(broad) : null;
+            result = (broadPicked && broadPicked.task) || (broad[0] && broad[0].task) || null;
+        }
         sampleCache[key] = result;
         return result;
     }
@@ -1175,10 +1287,16 @@
             const norm = clean.replace(/\s+/g, "");
             if (!list.some((item) => item.replace(/\s+/g, "") === norm)) list.push(clean);
         };
-        levelPool(levelId).forEach((task) => push(pick(task.formula)));
-        if (list.length < 3) {
-            const grade = Number(window.CURRENT_GRADE) || 7;
-            (CURRICULUM[grade] || CURRICULUM[7]).forEach((f) => { if (list.length < 6) push(f); });
+        // Формулы параграфа этого урока: сначала конспект главы, затем
+        // формулы собственных заданий урока. Чужие темы главы и общая
+        // подборка по классу в карточку не попадают.
+        const cfg = levelConfigFor(levelId);
+        if (cfg && cfg.chapter && /^p\d+$/.test(String(cfg.chapter))) {
+            conspectFormulas(cfg.chapter).forEach(push);
+        }
+        strictLevelTasks(levelId).forEach((row) => push(pick(row.task.formula)));
+        if (!list.length) {
+            levelPool(levelId).forEach((task) => push(pick(task.formula)));
         }
         return list.slice(0, 8);
     }
@@ -1261,6 +1379,8 @@
         renderTheory,
         renderTheoryFormulas,
         theorySampleId,
+        strictLevelTasks,
+        levelFormulas,
         analyze,
         parseGivens,
         _tokenize: tokenize,
