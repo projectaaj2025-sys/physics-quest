@@ -2427,6 +2427,41 @@ html[data-theme="dark"] .task-feedback.correct {
     margin: 0 auto 18px;
 }
 .rpg-mission-meta .rpg-chip { font-size: 11px; }
+.pq-task-count {
+    max-width: 560px;
+    margin: 0 auto 16px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 2px solid rgba(0, 184, 212, 0.35);
+    background: linear-gradient(160deg, #ffffff 0%, #f2fbff 100%);
+    text-align: center;
+}
+.pq-task-count-label {
+    font-size: 12px; font-weight: 900; letter-spacing: .04em;
+    color: var(--ink); margin-bottom: 9px;
+}
+.pq-task-count-options { display: flex; gap: 10px; justify-content: center; }
+.pq-task-count-btn {
+    flex: 1; max-width: 210px;
+    border: 2px solid rgba(0, 139, 163, 0.3); border-radius: 14px;
+    background: #fff; color: var(--ink);
+    padding: 9px 12px; cursor: pointer; font: inherit;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    transition: border-color .18s, box-shadow .18s, transform .18s;
+}
+.pq-task-count-btn b { font-size: 22px; line-height: 1.1; }
+.pq-task-count-btn small { font-size: 10.5px; font-weight: 800; color: var(--text-dim); line-height: 1.3; }
+.pq-task-count-btn:hover:not(:disabled),
+.pq-task-count-btn:focus-visible:not(:disabled) {
+    border-color: #00b8d4; transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(0, 184, 212, 0.2); outline: none;
+}
+.pq-task-count-btn.selected {
+    border-color: #00a2b7; background: #e6f9fd;
+    box-shadow: 0 0 0 3px rgba(0, 184, 212, 0.18), 0 8px 18px rgba(0, 184, 212, 0.16);
+}
+.pq-task-count-btn:disabled { opacity: .45; cursor: not-allowed; }
+.pq-task-count-note { margin: 8px 0 0; font-size: 11px; font-weight: 800; color: var(--text-dim); line-height: 1.4; }
 .rpg-mission-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -7625,6 +7660,12 @@ body.pq-print-open { overflow: hidden; }
     display: inline-flex; align-items: baseline; gap: 8px; padding: 9px 14px; border-radius: 11px;
     background: rgba(72, 214, 148, .12); border: 1px solid rgba(72, 214, 148, .4); color: #d8ffe9;
 }
+/* display у .pq-answer-value перекрывал атрибут hidden — ответ был виден
+   всегда, и кнопка «Показать/Скрыть ответ» не работала. */
+.pq-answer-value[hidden],
+.pq-answer-value.is-hidden,
+.pq-steps li.pq-step-answer[hidden],
+.pq-steps li.pq-step-answer.is-hidden { display: none !important; }
 .pq-answer-label { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #8ff0bd; }
 .pq-answer-value b { font-size: 17px; color: #7dffb4; }
 .pq-fc-count {
@@ -8689,6 +8730,13 @@ html[data-theme="dark"] #theory-modal .theory-content .t-formula { color: #e2f8f
                         <option value="10">10</option>
                         </select>
                     </label>
+                    <label class="quest-limit">
+                        <span data-i18n="questTaskCountLabel">Заданий в уроке (10 или 20)</span>
+                        <select id="profile-tasks">
+                        <option value="10">10</option>
+                        <option value="20" selected>20</option>
+                        </select>
+                    </label>
                 </div>
                 <small class="profile-sub quest-limits-note" data-i18n="questLimitsTeacherNote">Если учитель назначил работу, действуют его настройки из назначения.</small>
                 <small class="profile-sub quest-limits-note quest-marks-note" data-i18n="mark10Note">Дополнительно к процентам: 95–100% — 10, 85–94% — 9, 75–84% — 8, 65–74% — 7, 55–64% — 6, 45–54% — 5, 35–44% — 4, 25–34% — 3, 15–24% — 2, ниже 15% — 1.</small>
@@ -8999,6 +9047,13 @@ html[data-theme="dark"] #theory-modal .theory-content .t-formula { color: #e2f8f
                         <option value="10">10</option>
                         </select>
                     </div>
+                    <div class="form-group">
+                        <label for="class-assignment-tasks" data-i18n="questTaskCountLabel">Заданий в уроке (10 или 20)</label>
+                        <select id="class-assignment-tasks">
+                        <option value="10">10</option>
+                        <option value="20" selected>20</option>
+                        </select>
+                    </div>
                     <button type="button" class="btn btn-primary" id="btn-assign-class">
                         <span data-i18n="assignToClass">👥 Назначить всему классу</span>
                     </button>
@@ -9052,6 +9107,13 @@ html[data-theme="dark"] #theory-modal .theory-content .t-formula { color: #e2f8f
                         <option value="8">8</option>
                         <option value="9">9</option>
                         <option value="10">10</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="assignment-tasks" data-i18n="questTaskCountLabel">Заданий в уроке (10 или 20)</label>
+                    <select id="assignment-tasks">
+                        <option value="10">10</option>
+                        <option value="20" selected>20</option>
                     </select>
                 </div>
                 <button type="button" class="btn btn-primary" id="btn-add-assignment">
@@ -62558,6 +62620,7 @@ const LOCALES = {
     "questLimitsSub": "Сколько подсказок и попыток даётся на каждое задание в самостоятельной игре.",
     "questHintsLabel": "Подсказок на задание",
     "questAttemptsLabel": "Попыток на задание",
+    "questTaskCountLabel": "Заданий в уроке (10 или 20)",
     "questHintsZero": "0 — подсказки выключены",
     "questLimitsSaved": "Настройки тренировки сохранены",
     "questLimitsTeacherNote": "Если учитель назначил работу, действуют его настройки из назначения.",
@@ -63237,6 +63300,7 @@ const LOCALES = {
     "questLimitsSub": "How many hints and attempts each task gives in self-paced play.",
     "questHintsLabel": "Hints per task",
     "questAttemptsLabel": "Attempts per task",
+    "questTaskCountLabel": "Tasks per lesson (10 or 20)",
     "questHintsZero": "0 — hints off",
     "questLimitsSaved": "Training settings saved",
     "questLimitsTeacherNote": "When a teacher assigns work, the limits from the assignment apply.",
@@ -63918,6 +63982,7 @@ const LOCALES = {
     "questLimitsSub": "Өз бетінше ойнағанда әр тапсырмаға қанша кеңес пен әрекет беріледі.",
     "questHintsLabel": "Тапсырмаға кеңестер",
     "questAttemptsLabel": "Тапсырмаға әрекеттер",
+    "questTaskCountLabel": "Сабақтағы тапсырмалар (10 немесе 20)",
     "questHintsZero": "0 — кеңестер өшірулі",
     "questLimitsSaved": "Жаттығу баптаулары сақталды",
     "questLimitsTeacherNote": "Мұғалім жұмыс тағайындаса, тағайындаудағы баптаулар қолданылады.",
@@ -64764,6 +64829,10 @@ const Storage = {
         if (limits && limits.metrics) {
             added.forEach(row => { row.metrics = true; });
         }
+        const taskCount = limits ? this.normalizeTaskCount(limits.taskCount) : null;
+        if (taskCount) {
+            added.forEach(row => { row.taskCount = taskCount; });
+        }
         assignments.push(...added);
         this.save(this.KEYS.ASSIGNMENTS, assignments);
         return added;
@@ -64884,6 +64953,8 @@ const Storage = {
             item.attempts = limits.attempts;
         }
         if (assignment.metrics) item.metrics = true;
+        const taskCount = this.normalizeTaskCount(assignment.taskCount);
+        if (taskCount) item.taskCount = taskCount;
         assignments.push(item);
         this.save(this.KEYS.ASSIGNMENTS, assignments);
         return item;
@@ -64982,7 +65053,9 @@ const Storage = {
             note: String(a.note || "").trim(),
             classId: String(a.classId || "").trim(),
             className: String(a.className || "").trim(),
-            assignedAt: a.assignedAt || new Date().toISOString()
+            assignedAt: a.assignedAt || new Date().toISOString(),
+            // Число заданий из назначения должно доехать до ученика и по файлу.
+            taskCount: this.normalizeTaskCount(a.taskCount) || undefined
         })).filter(a => !known.has(a.id));
         this.save(this.KEYS.ASSIGNMENTS, current.concat(clean));
         const normalizedAssignments = this.getAssignments();
@@ -65225,6 +65298,42 @@ const Storage = {
     // Итоговые лимиты для старта уровня: назначение важнее профиля.
     resolveQuestLimits(code) {
         return this.getAssignmentLimits(code) || this.getQuestLimits();
+    },
+
+    // Число заданий в уроке: ученик выбирает перед стартом (10 — короткий
+    // вариант, 20 — полный), учитель может задать своё число в назначении.
+    // Назначение учителя важнее выбора ученика, как и лимиты подсказок.
+    normalizeTaskCount(value) {
+        const n = Number(value);
+        return n === 10 || n === 20 ? n : null;
+    },
+
+    getAssignmentTaskCount(code) {
+        const normalized = this.normalizeAssignmentCode(code);
+        if (!normalized) return null;
+        const row = this.getAssignments().find(item =>
+            this.normalizeAssignmentCode(item.assignmentCode) === normalized &&
+            this.normalizeTaskCount(item.taskCount) !== null
+        );
+        return row ? this.normalizeTaskCount(row.taskCount) : null;
+    },
+
+    getTaskCountPreference() {
+        return this.normalizeTaskCount(this.getSettings().taskCount) || 20;
+    },
+
+    setTaskCountPreference(taskCount) {
+        const normalized = this.normalizeTaskCount(taskCount);
+        if (!normalized) return this.getTaskCountPreference();
+        this.setSettings({ taskCount: normalized });
+        return normalized;
+    },
+
+    // Итоговое число заданий: назначение учителя > явный выбор > профиль > 20.
+    resolveTaskCount(code, explicit) {
+        return this.getAssignmentTaskCount(code)
+            || this.normalizeTaskCount(explicit && typeof explicit === "object" ? explicit.taskCount : explicit)
+            || this.getTaskCountPreference();
     },
 
     getSettings() {
@@ -65551,13 +65660,15 @@ const Teacher = {
         return ` · ${I18n.t("mark10Short", PQMarks.tenPoint(accuracy))}`;
     },
 
-    // Селекты «подсказок» и «попыток» в формах назначения
-    readLimitsFromForm(hintsId, attemptsId) {
+    // Селекты «подсказок», «попыток» и числа заданий в формах назначения
+    readLimitsFromForm(hintsId, attemptsId, taskCountId) {
         const hintsField = document.getElementById(hintsId);
         const attemptsField = document.getElementById(attemptsId);
+        const taskCountField = taskCountId ? document.getElementById(taskCountId) : null;
         return {
             hints: hintsField ? Number(hintsField.value) : Storage.DEFAULT_QUEST_LIMITS.hints,
-            attempts: attemptsField ? Number(attemptsField.value) : Storage.DEFAULT_QUEST_LIMITS.attempts
+            attempts: attemptsField ? Number(attemptsField.value) : Storage.DEFAULT_QUEST_LIMITS.attempts,
+            taskCount: taskCountField ? (Number(taskCountField.value) === 10 ? 10 : 20) : 20
         };
     },
 
@@ -65574,7 +65685,7 @@ const Teacher = {
             return;
         }
         const levelId = levelInput.value.indexOf("custom:") === 0 ? levelInput.value : parseInt(levelInput.value, 10);
-        const limits = this.readLimitsFromForm("class-assignment-hints", "class-assignment-attempts");
+        const limits = this.readLimitsFromForm("class-assignment-hints", "class-assignment-attempts", "class-assignment-tasks");
         const added = Storage.addAssignmentsForClass(classId, levelId, noteInput.value, limits);
         if (!added.length) {
             showNotification(I18n.t("classNeedStudents"), "warning");
@@ -65600,7 +65711,7 @@ const Teacher = {
             showNotification(I18n.t("assignmentNeedLevel"), "warning");
             return;
         }
-        const limits = this.readLimitsFromForm("assignment-hints", "assignment-attempts");
+        const limits = this.readLimitsFromForm("assignment-hints", "assignment-attempts", "assignment-tasks");
         const saved = Storage.addAssignment({
             studentName,
             playerId,
@@ -65608,7 +65719,8 @@ const Teacher = {
             levelId: levelInput.value.indexOf("custom:") === 0 ? levelInput.value : parseInt(levelInput.value, 10),
             note: noteInput.value,
             hints: limits.hints,
-            attempts: limits.attempts
+            attempts: limits.attempts,
+            taskCount: limits.taskCount
         });
         nameInput.value = "";
         idInput.value = "";
@@ -67018,10 +67130,15 @@ const Game = {
     },
 
     // ============ ЗАПУСК УРОВНЯ ============
-    startLevel(levelId, assignmentCode = "") {
+    // taskCount — число заданий в уроке (10 или 20): выбор ученика перед
+    // стартом или null. Назначение учителя с taskCount важнее выбора ученика.
+    startLevel(levelId, assignmentCode = "", taskCount = null) {
         const parsedLvl = typeof parseLevelRef === "function" ? parseLevelRef(levelId) : { levelId };
         levelId = parsedLvl.levelId;
         this.activeAssignmentCode = Storage.normalizeAssignmentCode(assignmentCode);
+        this.levelTaskCount = (typeof Storage.resolveTaskCount === "function")
+            ? Storage.resolveTaskCount(this.activeAssignmentCode, taskCount)
+            : ((taskCount === 10 || taskCount === 20) ? taskCount : 20);
         // Назначение учителя важнее профиля: учитель мог урезать подсказки
         // и число попыток именно для этой работы.
         const questLimits = (typeof Storage.resolveQuestLimits === "function")
@@ -67058,10 +67175,11 @@ const Game = {
         const matchingLevelTasks = Teacher.getAllTasks().filter(t =>
             t.topic === lessonKeyStr || (this.levelConfig.topics || []).includes(t.topic)
         );
-        // В пуле теперь 22 задания: 20 основных + 2 бытовых. Порог уровня
-        // остаётся 20/20, а практические вопросы гарантированно попадут в эти 20.
-        const configuredTaskTotal = Number(this.levelConfig.tasksTotal) || 20;
-        // План уровня: 20 случайных заданий из пула темы, собранных при старте.
+        // Число заданий в заходе: выбранные 10 или 20 (назначение учителя —
+        // в приоритете). Для коротких пользовательских уроков план сам
+        // обрежется по размеру пула. Порог победы = все задания плана.
+        const configuredTaskTotal = this.levelTaskCount || (Number(this.levelConfig.tasksTotal) || 20);
+        // План уровня: случайные задания из пула темы, собранные при старте.
         // Так каждый заход даёт новый набор, без повторов, со всеми типами заданий.
         // образец из «Теории перед уровнем» не должен попадаться в самом забеге
         const theorySampleId = (window.PQProblemSolver && typeof PQProblemSolver.theorySampleId === "function")
@@ -70462,12 +70580,16 @@ function setupMainMenu() {
         limitsGrid.addEventListener("change", () => {
             const hintsSelect = document.getElementById("profile-hints");
             const attemptsSelect = document.getElementById("profile-attempts");
+            const tasksSelect = document.getElementById("profile-tasks");
             const limits = Storage.setQuestLimits({
                 hints: hintsSelect ? hintsSelect.value : undefined,
                 attempts: attemptsSelect ? attemptsSelect.value : undefined
             });
             if (hintsSelect) hintsSelect.value = String(limits.hints);
             if (attemptsSelect) attemptsSelect.value = String(limits.attempts);
+            if (tasksSelect && typeof Storage.setTaskCountPreference === "function") {
+                tasksSelect.value = String(Storage.setTaskCountPreference(tasksSelect.value));
+            }
             showNotification(I18n.t("questLimitsSaved"), "success");
         });
     }
@@ -71176,8 +71298,12 @@ function showProfile() {
     const limits = Storage.getQuestLimits();
     const hintsSelect = document.getElementById("profile-hints");
     const attemptsSelect = document.getElementById("profile-attempts");
+    const tasksSelect = document.getElementById("profile-tasks");
     if (hintsSelect) hintsSelect.value = String(limits.hints);
     if (attemptsSelect) attemptsSelect.value = String(limits.attempts);
+    if (tasksSelect && typeof Storage.getTaskCountPreference === "function") {
+        tasksSelect.value = String(Storage.getTaskCountPreference());
+    }
     renderRocketGrid();
     updateProfileNotesDownload();
     showScreen("profile-screen");
@@ -73842,6 +73968,11 @@ const UI = {
         briefingSub: "Пять режимов — пять характеров боя. Меняются темп, правила и награды, но знания решают всё.",
         levelWord: "Уровень",
         questionsWord: "вопросов",
+        taskCountLabel: "Сколько заданий в уроке?",
+        taskCount10Hint: "короткий вариант",
+        taskCount20Hint: "полный урок",
+        taskCountAssigned: "Назначено учителем: {0} заданий",
+        taskCountAvailable: "В этом уроке доступно заданий: {0}",
         bestWord: "Лучший результат",
         recommended: "РЕКОМЕНДУЕТСЯ",
         objectiveLabel: "Доп. цель",
@@ -74040,6 +74171,11 @@ const UI = {
         briefingSub: "Five modes, five battle personalities. Pacing, rules and rewards change — knowledge decides.",
         levelWord: "Level",
         questionsWord: "questions",
+        taskCountLabel: "How many tasks in the lesson?",
+        taskCount10Hint: "short version",
+        taskCount20Hint: "full lesson",
+        taskCountAssigned: "Assigned by the teacher: {0} tasks",
+        taskCountAvailable: "Tasks available in this lesson: {0}",
         bestWord: "Best result",
         recommended: "RECOMMENDED",
         objectiveLabel: "Bonus objective",
@@ -74645,6 +74781,11 @@ UI.kk = {
     "briefingSub": "Бес режим — шайқастың бес мінезі. Қарқын, ереже және марапат өзгереді, бірақ білім шешеді.",
     "levelWord": "Деңгей",
     "questionsWord": "сұрақ",
+    "taskCountLabel": "Сабақта қанша тапсырма?",
+    "taskCount10Hint": "қысқа нұсқа",
+    "taskCount20Hint": "толық сабақ",
+    "taskCountAssigned": "Мұғалім тағайындады: {0} тапсырма",
+    "taskCountAvailable": "Осы сабақта қолжетімді тапсырма: {0}",
     "bestWord": "Үздік нәтиже",
     "recommended": "ҰСЫНЫЛАДЫ",
     "objectiveLabel": "Қосымша мақсат",
@@ -75048,6 +75189,8 @@ Object.assign(UI.ru, {
     asMetricsChip: "📊 метрики",
     asHintsLabel: "Подсказок на задание",
     asAttemptsLabel: "Попыток на задание",
+    asTaskCountLabel: "Заданий в уроке",
+    asTaskCountHint: "10 — короткий вариант урока, 20 — полный. Число из назначения ученик изменить не сможет.",
     asCreated: "Назначение создано",
     asCreatedHint: "Передайте код или ссылку ученикам.",
     asCopyLink: "Скопировать ссылку",
@@ -75349,6 +75492,8 @@ Object.assign(UI.en, {
     asMetricsChip: "📊 metrics",
     asHintsLabel: "Hints per task",
     asAttemptsLabel: "Attempts per task",
+    asTaskCountLabel: "Tasks in the lesson",
+    asTaskCountHint: "10 is the short lesson, 20 is the full one. Students cannot change the number from the assignment.",
     asCreated: "Assignment created",
     asCreatedHint: "Share the code or the link with your students.",
     asCopyLink: "Copy link",
@@ -75651,6 +75796,8 @@ Object.assign(UI.kk, {
     asMetricsChip: "📊 метрика",
     asHintsLabel: "Тапсырмаға кеңестер",
     asAttemptsLabel: "Тапсырмаға әрекеттер",
+    asTaskCountLabel: "Сабақтағы тапсырмалар",
+    asTaskCountHint: "10 — сабақтың қысқа нұсқасы, 20 — толық нұсқа. Оқушы тағайындаудағы санды өзгерте алмайды.",
     asCreated: "Тағайындау жасалды",
     asCreatedHint: "Кодты немесе сілтемені оқушыларға беріңіз.",
     asCopyLink: "Сілтемені көшіру",
@@ -77581,7 +77728,7 @@ const RPG = {
         return this.state.missionRecords[String(levelId) + "|" + missionId] || null;
     },
 
-    beginRun(levelId, missionId) {
+    beginRun(levelId, missionId, taskCount) {
         this.ensureWeekly();
         if (this.run && this.run.blitzInterval) {
             clearInterval(this.run.blitzInterval);
@@ -77592,6 +77739,7 @@ const RPG = {
             finalized: false,
             mission,
             levelId,
+            taskCount: (taskCount === 10 || taskCount === 20) ? taskCount : null,
             startedAt: Date.now(),
             startCityHealth: null,
             streak: 0,
@@ -77671,7 +77819,9 @@ const RPG = {
         }
 
         if (mission.id === "boss") {
-            const tasks = Math.max(1, Number(cfg.tasksTotal) || 20);
+            // HP босса — от фактического числа заданий захода (10 или 20),
+            // а не от конфига уровня.
+            const tasks = Math.max(1, Number(game.levelTasksTotal) || Number(cfg.tasksTotal) || 20);
             const hp = Math.max(100, tasks * 20);
             run.boss = { hp, max: hp, dead: false };
         }
@@ -78041,20 +78191,20 @@ const RPG = {
         this.orig.exitLevel = Game.exitLevel;
 
         // Любой внешний запуск уровня теперь ведёт на брифинг миссии.
-        Game.startLevel = function (levelId, assignmentCode) {
+        Game.startLevel = function (levelId, assignmentCode, taskCount) {
             try {
-                R.openBriefing(levelId, assignmentCode || "");
+                R.openBriefing(levelId, assignmentCode || "", taskCount || null);
             } catch (e) {
                 console.error("RPG briefing error", e);
-                return R.orig.startLevel.call(Game, levelId, assignmentCode || "");
+                return R.orig.startLevel.call(Game, levelId, assignmentCode || "", taskCount || null);
             }
         };
 
-        Game.__startLevelWithMission = function (levelId, assignmentCode, missionId) {
-            R.beginRun(levelId, missionId);
+        Game.__startLevelWithMission = function (levelId, assignmentCode, missionId, taskCount) {
+            R.beginRun(levelId, missionId, (taskCount === 10 || taskCount === 20) ? taskCount : null);
             let result;
             try {
-                result = R.orig.startLevel.call(Game, levelId, assignmentCode || "");
+                result = R.orig.startLevel.call(Game, levelId, assignmentCode || "", taskCount || null);
             } catch (e) {
                 console.error("RPG startLevel error", e);
             }
@@ -78505,6 +78655,7 @@ Object.assign(RPG, {
                         <h2 id="mission-title"></h2>
                         <p class="rpg-mission-sub" id="mission-sub"></p>
                         <div class="rpg-mission-meta" id="mission-meta"></div>
+                        <div id="mission-task-count"></div>
                         <div class="rpg-mission-grid" id="mission-grid"></div>
                         <div class="rpg-mission-foot">
                             <div class="rpg-foot-actions">
@@ -78570,6 +78721,7 @@ Object.assign(RPG, {
             missionTitle: document.getElementById("mission-title"),
             missionSub: document.getElementById("mission-sub"),
             missionMeta: document.getElementById("mission-meta"),
+            missionTaskCount: document.getElementById("mission-task-count"),
             missionGrid: document.getElementById("mission-grid"),
             missionStart: document.getElementById("mission-start"),
             missionCancel: document.getElementById("mission-cancel"),
@@ -78622,6 +78774,11 @@ Object.assign(RPG, {
             const missionCard = e.target.closest(".rpg-mission-card");
             if (missionCard) {
                 R.selectBriefingMission(missionCard.getAttribute("data-mission"));
+                return;
+            }
+            const taskCountBtn = e.target.closest("[data-task-count]");
+            if (taskCountBtn) {
+                R.selectBriefingTaskCount(taskCountBtn.getAttribute("data-task-count"));
                 return;
             }
         });
@@ -78875,20 +79032,73 @@ Object.assign(RPG, {
     },
 
     /* ---------------- БРИФИНГ МИССИИ ---------------- */
-    openBriefing(levelId, assignmentCode = "") {
+    // Сколько заданий доступно на этом уроке (для подписанного числа в чипе
+    // и отключения варианта «20», если в пуле столько нет).
+    briefingTaskAvailable(levelId, cfg) {
+        try {
+            if (typeof Teacher === "undefined" || typeof Teacher.getAllTasks !== "function" || !cfg) return 0;
+            const idStr = String(levelId);
+            const lessonKey = idStr.indexOf("custom:") === 0 ? idStr : "lesson:" + idStr;
+            return Teacher.getAllTasks().filter(t => t && (
+                t.topic === lessonKey || (cfg.topics || []).includes(t.topic)
+            )).length;
+        } catch (e) { return 0; }
+    },
+
+    openBriefing(levelId, assignmentCode = "", taskCount = null) {
         let cfg = null;
         try { cfg = getLevelConfig(levelId); } catch (e) {}
         if (!cfg) {
             // Неизвестный уровень — не мешаем оригинальной логике
-            try { this.orig.startLevel.call(Game, levelId, assignmentCode || ""); } catch (e) {}
+            try { this.orig.startLevel.call(Game, levelId, assignmentCode || "", taskCount || null); } catch (e) {}
             return;
         }
         const key = String(levelId);
         let selected = this.state.lastMission[key] || this.recommendedMission(levelId);
         if (!MISSIONS_BY_ID[selected]) selected = this.recommendedMission(levelId);
-        this._briefing = { levelId, code: assignmentCode || "", selected };
+        // Число заданий: назначение учителя блокирует выбор ученика.
+        let chosen = 20;
+        let locked = false;
+        try {
+            if (typeof Storage !== "undefined" && Storage.resolveTaskCount) {
+                chosen = Storage.resolveTaskCount(assignmentCode || "", taskCount);
+                locked = !!(assignmentCode && Storage.getAssignmentTaskCount
+                    && Storage.getAssignmentTaskCount(assignmentCode) !== null);
+            } else if (taskCount === 10 || taskCount === 20) {
+                chosen = taskCount;
+            }
+        } catch (e) {}
+        const available = this.briefingTaskAvailable(levelId, cfg);
+        if (!locked && available > 0 && available < chosen) chosen = available >= 10 ? 10 : chosen;
+        this._briefing = {
+            levelId, code: assignmentCode || "", selected,
+            taskCount: chosen, taskCountLocked: locked, taskCountAvailable: available
+        };
         this.renderBriefing();
         if (this.dom.missionModal) this.dom.missionModal.classList.add("active");
+    },
+
+    effectiveBriefingTaskCount(b) {
+        const chosen = (b && (b.taskCount === 10 || b.taskCount === 20)) ? b.taskCount : 20;
+        const available = b && Number(b.taskCountAvailable) > 0 ? Number(b.taskCountAvailable) : 0;
+        return available ? Math.min(chosen, available) : chosen;
+    },
+
+    selectBriefingTaskCount(value) {
+        const b = this._briefing;
+        if (!b || b.taskCountLocked) return;
+        const n = Number(value);
+        if (n !== 10 && n !== 20) return;
+        if (n === 20 && Number(b.taskCountAvailable) > 0 && Number(b.taskCountAvailable) < 20) return;
+        b.taskCount = n;
+        try { if (typeof Storage !== "undefined" && Storage.setTaskCountPreference) Storage.setTaskCountPreference(n); } catch (e) {}
+        document.querySelectorAll("#mission-task-count [data-task-count]").forEach(btn => {
+            const on = Number(btn.getAttribute("data-task-count")) === n;
+            btn.classList.toggle("selected", on);
+            btn.setAttribute("aria-checked", String(on));
+        });
+        const chip = document.getElementById("mission-task-chip");
+        if (chip) chip.textContent = `❓ ${this.effectiveBriefingTaskCount(b)} ${rpgT("questionsWord")}`;
     },
 
     renderBriefing() {
@@ -78896,7 +79106,7 @@ Object.assign(RPG, {
         if (!b) return;
         let cfg = null;
         try { cfg = getLevelConfig(b.levelId); } catch (e) {}
-        const tasksTotal = Math.max(1, Number(cfg && cfg.tasksTotal) || 20);
+        const tasksTotal = Math.max(1, this.effectiveBriefingTaskCount(b));
         const progress = Storage.getProgress();
         const levelRecord = progress.completedLevels[b.levelId];
         const levelStars = levelRecord && levelRecord.stars ? levelRecord.stars : 0;
@@ -78926,11 +79136,35 @@ Object.assign(RPG, {
                 : "";
             this.dom.missionMeta.innerHTML = `
                 <span class="rpg-chip">📚 ${rpgT("levelWord")} ${escapeHtml(String(levelIdDisplay(b.levelId)))}</span>
-                <span class="rpg-chip">❓ ${tasksTotal} ${rpgT("questionsWord")}</span>
+                <span class="rpg-chip" id="mission-task-chip">❓ ${tasksTotal} ${rpgT("questionsWord")}</span>
                 ${limitsChip}
                 <span class="rpg-chip gold">${rpgStars(levelStars)} ${escapeHtml(rpgT("bestWord"))}</span>
                 <span class="rpg-chip pink">🧬 ${rpgT("levelShortCap")} ${this.state.level}</span>
             `;
+        }
+
+        if (this.dom.missionTaskCount) {
+            const chosen = (b.taskCount === 10 || b.taskCount === 20) ? b.taskCount : 20;
+            const available = Number(b.taskCountAvailable) > 0 ? Number(b.taskCountAvailable) : 0;
+            const option = (n, hintKey) => {
+                const selected = chosen === n;
+                const disabled = b.taskCountLocked || (n === 20 && available > 0 && available < 20);
+                return `<button type="button" class="pq-task-count-btn${selected ? " selected" : ""}" data-task-count="${n}" role="radio" aria-checked="${selected}"${disabled ? " disabled" : ""}><b>${n}</b><small>${escapeHtml(rpgT(hintKey))}</small></button>`;
+            };
+            const note = b.taskCountLocked
+                ? `<p class="pq-task-count-note">🔒 ${escapeHtml(rpgT("taskCountAssigned", chosen))}</p>`
+                : (available > 0 && available < 20
+                    ? `<p class="pq-task-count-note">${escapeHtml(rpgT("taskCountAvailable", available))}</p>`
+                    : "");
+            this.dom.missionTaskCount.innerHTML = `
+                <div class="pq-task-count">
+                    <div class="pq-task-count-label">❓ ${escapeHtml(rpgT("taskCountLabel"))}</div>
+                    <div class="pq-task-count-options" role="radiogroup" aria-label="${escapeHtml(rpgT("taskCountLabel"))}">
+                        ${option(10, "taskCount10Hint")}
+                        ${option(20, "taskCount20Hint")}
+                    </div>
+                    ${note}
+                </div>`;
         }
 
         if (this.dom.missionGrid) {
@@ -79002,22 +79236,24 @@ Object.assign(RPG, {
         const missionId = b.selected;
         const levelId = b.levelId;
         const code = b.code;
+        const taskCount = (b.taskCount === 10 || b.taskCount === 20) ? b.taskCount : null;
         this.closeBriefing();
-        this.startMission(levelId, code, missionId);
+        this.startMission(levelId, code, missionId, taskCount);
     },
 
-    startMission(levelId, assignmentCode, missionId) {
+    startMission(levelId, assignmentCode, missionId, taskCount) {
         const id = MISSIONS_BY_ID[missionId] ? missionId : "defense";
         if (this.state) {
             this.state.lastMission[String(levelId)] = id;
             this.saveSoon();
         }
+        const chosenCount = (taskCount === 10 || taskCount === 20) ? taskCount : null;
         try {
             if (typeof Game.__startLevelWithMission === "function") {
-                Game.__startLevelWithMission(levelId, assignmentCode || "", id);
+                Game.__startLevelWithMission(levelId, assignmentCode || "", id, chosenCount);
             } else {
-                this.beginRun(levelId, id);
-                this.orig.startLevel.call(Game, levelId, assignmentCode || "");
+                this.beginRun(levelId, id, chosenCount);
+                this.orig.startLevel.call(Game, levelId, assignmentCode || "", chosenCount);
                 this.applyMission(Game);
             }
         } catch (e) {
@@ -84316,6 +84552,10 @@ const AssignHQ = {
                 this.wizard.attempts = Number(t.value);
                 return;
             }
+            if (t.id === "as-wiz-task-count" && this.wizard) {
+                this.wizard.taskCount = Number(t.value) === 10 ? 10 : 20;
+                return;
+            }
             if (t.id === "as-wiz-metrics" && this.wizard) {
                 this.wizard.metrics = !!t.checked;
                 this.renderWizard();
@@ -84324,6 +84564,7 @@ const AssignHQ = {
             if (t.id === "as-quick-class" && this.quickLink) this.quickLink.classId = t.value;
             if (t.id === "as-quick-level" && this.quickLink) this.quickLink.levelId = t.value;
             if (t.id === "as-quick-due" && this.quickLink) this.quickLink.due = String(t.value || "");
+            if (t.id === "as-quick-task-count" && this.quickLink) this.quickLink.taskCount = Number(t.value) === 10 ? 10 : 20;
             if (t.id === "as-file") {
                 const file = t.files && t.files[0];
                 if (file) {
@@ -84422,6 +84663,7 @@ const AssignHQ = {
                     note: row.note || "",
                     archived: !!row.archivedAt,
                     metrics: !!row.metrics,
+                    taskCount: (typeof Storage.normalizeTaskCount === "function" ? Storage.normalizeTaskCount(row.taskCount) : null),
                     rows: []
                 };
                 map.set(key, batch);
@@ -84430,6 +84672,9 @@ const AssignHQ = {
             if (!batch.note && row.note) batch.note = row.note;
             if (row.archivedAt) batch.archived = true;
             if (row.metrics) batch.metrics = true;
+            if (!batch.taskCount && typeof Storage.normalizeTaskCount === "function") {
+                batch.taskCount = Storage.normalizeTaskCount(row.taskCount);
+            }
             const own = this.resultsForRow(row, all);
             const status = TeacherHQ.assignmentStatus(row, own);
             batch.rows.push({ row, status: status.status, result: status.result });
@@ -84549,6 +84794,7 @@ const AssignHQ = {
             batch.className ? `<span class="as-meta-class">👥 ${asEscape(batch.className)}</span>` : `<span class="as-meta-class">👤 ${asEscape(batch.students[0] || rpgT("asSolo"))}</span>`,
             batch.code ? `<span class="as-meta-code">🔑 ${asEscape(batch.code)}</span>` : "",
             `<span class="as-due ${dueClass}">${dueClass === "overdue" ? "⚠️" : "⏳"} ${asEscape(dueText)}</span>`,
+            batch.taskCount ? `<span class="as-meta-metrics" title="${asAttr(rpgT("asTaskCountLabel"))}">❓ ${batch.taskCount}</span>` : "",
             batch.metrics ? `<span class="as-meta-metrics">${asEscape(rpgT("asMetricsChip"))}</span>` : "",
             batch.note ? `<span class="as-meta-note">💬 ${asEscape(batch.note)}</span>` : ""
         ].filter(Boolean).join("");
@@ -84828,6 +85074,7 @@ const AssignHQ = {
             note: "",
             hints: Storage.getQuestLimits().hints,
             attempts: Storage.getQuestLimits().attempts,
+            taskCount: 20,
             // Метрики вовлечённости — выключены по умолчанию: учитель включает их сам.
             metrics: false,
             result: null
@@ -84856,7 +85103,8 @@ const AssignHQ = {
             classId: classes[0].id,
             levelId: levels.length ? levels[0].value : "",
             due: "",
-            note: ""
+            note: "",
+            taskCount: 20
         };
         const modal = document.getElementById("as-modal");
         if (!modal) return;
@@ -84884,6 +85132,13 @@ const AssignHQ = {
             <label class="as-field"><span>${escapeHtml(rpgT("asDue"))}</span>
                 <input type="date" id="as-quick-due" value="${asAttr(quick.due)}">
             </label>
+            <label class="as-field"><span>${escapeHtml(rpgT("asTaskCountLabel"))}</span>
+                <select id="as-quick-task-count">
+                    <option value="10"${Number(quick.taskCount) === 10 ? " selected" : ""}>10</option>
+                    <option value="20"${Number(quick.taskCount) !== 10 ? " selected" : ""}>20</option>
+                </select>
+            </label>
+            <p class="as-hint">${escapeHtml(rpgT("asTaskCountHint"))}</p>
             <label class="as-field"><span>${escapeHtml(rpgT("asNote"))}</span>
                 <input type="text" id="as-quick-note" maxlength="160" value="${asAttr(quick.note)}" placeholder="${escapeHtml(rpgT("asNotePh"))}">
             </label>
@@ -84928,6 +85183,7 @@ const AssignHQ = {
             className: cls.name,
             assignedAt,
             createdVia: "quick-link",
+            taskCount: Number(quick.taskCount) === 10 ? 10 : 20,
             ...(dueAt ? { dueAt } : {})
         }));
         Storage.save(Storage.KEYS.ASSIGNMENTS, list);
@@ -85125,7 +85381,14 @@ const AssignHQ = {
                             ${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}"${Number(w.attempts) === n ? " selected" : ""}>${n}</option>`).join("")}
                         </select>
                     </label>
+                    <label class="as-field"><span>${escapeHtml(rpgT("asTaskCountLabel"))}</span>
+                        <select id="as-wiz-task-count">
+                            <option value="10"${Number(w.taskCount) === 10 ? " selected" : ""}>10</option>
+                            <option value="20"${Number(w.taskCount) !== 10 ? " selected" : ""}>20</option>
+                        </select>
+                    </label>
                 </div>
+                <p class="as-hint">${escapeHtml(rpgT("asTaskCountHint"))}</p>
                 <p class="as-hint">${escapeHtml(rpgT("asLimitsHint"))}</p>
             </div>
             <div class="as-metrics">
@@ -85170,6 +85433,7 @@ const AssignHQ = {
                 <div><span>${escapeHtml(rpgT("asPreviewWhen"))}</span><b>${asEscape(dueText)}</b></div>
                 ${w.note ? `<div><span>${escapeHtml(rpgT("asNote"))}</span><b>${asEscape(w.note)}</b></div>` : ""}
                 <div><span>${escapeHtml(rpgT("asLimitsTitle"))}</span><b>💡 ${w.hints} · 🎯 ${w.attempts}</b></div>
+                <div><span>${escapeHtml(rpgT("asTaskCountLabel"))}</span><b>❓ ${Number(w.taskCount) === 10 ? 10 : 20}</b></div>
                 <div><span>${escapeHtml(rpgT("asMetricsLabel"))}</span><b>${w.metrics ? "📊 " + escapeHtml(rpgT("asMetricsOn")) : "— " + escapeHtml(rpgT("asMetricsOff"))}</b></div>
             </div>`;
     },
@@ -85201,6 +85465,8 @@ const AssignHQ = {
             const limits = Storage.clampQuestLimits({ hints: w.hints, attempts: w.attempts });
             row.hints = limits.hints;
             row.attempts = limits.attempts;
+            row.taskCount = (typeof Storage.normalizeTaskCount === "function" && Storage.normalizeTaskCount(w.taskCount))
+                || (Number(w.taskCount) === 10 ? 10 : 20);
             if (w.metrics) row.metrics = true;
             list.push(row);
             created.push(row);
@@ -85288,6 +85554,7 @@ const AssignHQ = {
         if (batch.className) lines.push(`${rpgT("asClass")}: ${batch.className}`);
         lines.push(`${rpgT("asCode")}: ${batch.code}`);
         if (batch.dueAt) lines.push(`${rpgT("asDueWord")}: ${rpgDueShort(batch.dueAt)} (${rpgDueLabel(batch.dueAt)})`);
+        if (batch.taskCount) lines.push(`${rpgT("asTaskCountLabel")}: ${batch.taskCount}`);
         if (batch.note) lines.push(`${rpgT("asNote")}: ${batch.note}`);
         const link = this.buildLink(batch);
         if (link) lines.push(`${rpgT("asLink")}: ${link}`);
@@ -87691,7 +87958,8 @@ const AssignHQ = {
     }
 
     function formulaCard(task) {
-        const grade = gradeOf(task);
+        // Только формулы самой задачи и параграфа её темы: общая подборка
+        // по классу показывала формулы чужих уроков.
         const list = [];
         const push = (f) => {
             const clean = String(f || "").replace(/^>\s*/, "").trim();
@@ -87700,9 +87968,6 @@ const AssignHQ = {
         };
         taskFormula(task) && push(taskFormula(task));
         conspectFormulas(task && task.topic).forEach(push);
-        if (list.length < 3) {
-            (CURRICULUM[grade] || CURRICULUM[8]).forEach((f) => { if (list.length < 6) push(f); });
-        }
         return list.slice(0, 8);
     }
 
@@ -87938,6 +88203,10 @@ const AssignHQ = {
         const givens = parseGivens(question, task);
         let formula = taskFormula(task);
         let fromConspectus = false;
+        // genericFormula — формула взята из общей подборки класса, а не из
+        // задачи/параграфа. Такой формулой нельзя подменять разбор в теории:
+        // она может не иметь отношения к теме урока.
+        let genericFormula = false;
         if (!formula) {
             const list = conspectFormulas(task && task.topic);
             if (list.length) { formula = list[0]; fromConspectus = true; }
@@ -87946,6 +88215,7 @@ const AssignHQ = {
             const grade = gradeOf(task);
             formula = (CURRICULUM[grade] || CURRICULUM[8])[0];
             fromConspectus = true;
+            genericFormula = true;
         }
         const parts = splitFormula(normalizeFormula(formula));
         const symbolsSi = symbolValues(givens, false);
@@ -88022,6 +88292,7 @@ const AssignHQ = {
             lang,
             givens,
             formula,
+            genericFormula,
             fromConspectus,
             parts,
             substituted,
@@ -88092,18 +88363,32 @@ const AssignHQ = {
             ? conversions.map((i) => `${i.label} = ${i.siText}`).join("; ")
             : pack.convertNone;
 
+        // Чужая (общая по классу) формула не подходит для разбора по теме урока:
+        // показываем объяснение из самой задачи, а не первую формулу CURRICULUM.
+        const hasRealFormula = !data.genericFormula && !!data.formula;
+        const explanationText = pick(data.task && data.task.explanation);
+        const explanationLabel = { ru: "Объяснение", kk: "Түсіндірме", en: "Explanation" }[lang] || "Объяснение";
+
         const steps = [];
-        steps.push(`<li><b>1.</b> ${esc(pack.stepFormula)}: <span class="pq-formula-inline">${rich(data.formula)}</span></li>`);
-        if (data.givens.length) {
+        if (hasRealFormula) {
+            steps.push(`<li><b>1.</b> ${esc(pack.stepFormula)}: <span class="pq-formula-inline">${rich(data.formula)}</span></li>`);
+        } else if (explanationText) {
+            steps.push(`<li><b>1.</b> ${esc(explanationLabel)}: ${esc(explanationText)}</li>`);
+        } else {
+            steps.push(`<li><b>1.</b> ${esc(pack.noFormulas)}</li>`);
+        }
+        if (data.givens.length && hasRealFormula) {
             steps.push(`<li><b>2.</b> ${esc(pack.stepSub)}: <span class="pq-formula-inline">${rich(data.parts ? data.parts.lhs + " = " + data.substituted : "—")}</span></li>`);
             if (isFinite(data.numeric)) {
                 const unit = data.task && data.task.type === "numeric" ? (data.task.unit || unitFromQuestion(data.task) || "") : "";
                 // Ответ не показываем сразу: задача должна учить оформлению,
                 // а не выдавать готовое число. Расчёт открывается по кнопке.
-                steps.push(`<li class="pq-step-answer" hidden><b>3.</b> ${esc(pack.stepCalc)}: <span class="pq-formula-inline">${rich(data.parts.lhs)} = ${esc(fmt(data.numeric))} ${esc(unit)}</span></li>`);
+                steps.push(`<li class="pq-step-answer is-hidden" hidden><b>3.</b> ${esc(pack.stepCalc)}: <span class="pq-formula-inline">${rich(data.parts.lhs)} = ${esc(fmt(data.numeric))} ${esc(unit)}</span></li>`);
             } else if (!data.reliable && data.parts) {
                 steps.push(`<li><b>3.</b> ${esc(pack.stepCalc)}: <span class="pq-formula-inline">${esc(data.parts.lhs)} = ?</span> — ${esc({ ru: "подставь свои значения", kk: "өз мәндеріңді қой", en: "substitute your values" }[lang])}</li>`);
             }
+        } else if (data.givens.length) {
+            steps.push(`<li><b>2.</b> ${esc(pack.noDataShort)}</li>`);
         } else {
             steps.push(`<li><b>2.</b> ${esc(pack.noDataShort)}</li>`);
         }
@@ -88128,8 +88413,8 @@ const AssignHQ = {
                     <ol class="pq-steps"><li>${esc({ ru: "Вспоминаем нужное определение или постоянную.", kk: "Қажетті анықтаманы немесе тұрақтыны еске түсіреміз.", en: "Recall the needed definition or constant." }[lang])}</li>
                     <li>${esc({ ru: "Записываем ответ с единицей измерения.", kk: "Жауапты өлшем бірлігімен жазамыз.", en: "Write the answer with a unit." }[lang])}</li></ol>
                     <div class="pq-answer-slot">
-                        <button type="button" class="pq-solver-reveal" id="pq-solver-reveal">${esc(pack.showAnswer)}</button>
-                        <div class="pq-answer-value" id="pq-answer-value" hidden><span class="pq-answer-label">${esc(pack.answer)}</span><b>${esc(answer)}</b></div>
+                        <button type="button" class="pq-solver-reveal" aria-expanded="false" aria-controls="pq-answer-value">${esc(pack.showAnswer)}</button>
+                        <div class="pq-answer-value is-hidden" hidden><span class="pq-answer-label">${esc(pack.answer)}</span><b>${esc(answer)}</b></div>
                     </div>
                 </section>
             </div>`;
@@ -88149,8 +88434,10 @@ const AssignHQ = {
                 </section>
                 <section class="pq-solver-block pq-block-formula">
                     <h4>📐 ${esc(pack.formula)}</h4>
-                    <div class="pq-formula-big">${rich(data.formula)}</div>
-                    <p class="pq-solver-hint">${esc(pack.stepFormula)}.</p>
+                    ${hasRealFormula
+                        ? `<div class="pq-formula-big">${rich(data.formula)}</div>
+                           <p class="pq-solver-hint">${esc(pack.stepFormula)}.</p>`
+                        : `<p class="pq-si-note">${esc(explanationText || pack.noFormulas)}</p>`}
                 </section>
                 <section class="pq-solver-block pq-block-solution">
                     <h4>✏️ ${esc(pack.solution)}</h4>
@@ -88162,8 +88449,8 @@ const AssignHQ = {
                     <ol class="pq-steps">${steps.join("")}</ol>
                     ${unknownNote}
                     <div class="pq-answer-slot">
-                        <button type="button" class="pq-solver-reveal" id="pq-solver-reveal">${esc(pack.showAnswer)}</button>
-                        <div class="pq-answer-value" id="pq-answer-value" hidden>
+                        <button type="button" class="pq-solver-reveal" aria-expanded="false" aria-controls="pq-answer-value">${esc(pack.showAnswer)}</button>
+                        <div class="pq-answer-value is-hidden" hidden>
                             <span class="pq-answer-label">${esc(pack.answer)}</span>
                             <b>${esc(answer)}</b>
                         </div>
@@ -88213,59 +88500,151 @@ const AssignHQ = {
     const state = { revealed: false };
 
     function bindReveal(panel) {
-        const reveal = panel.querySelector("#pq-solver-reveal");
-        if (!reveal) return;
-        reveal.addEventListener("click", () => {
-            state.revealed = !state.revealed;
-            const slot = panel.querySelector("#pq-answer-value");
-            if (slot) slot.hidden = !state.revealed;
-            panel.querySelectorAll(".pq-step-answer").forEach((el) => { el.hidden = !state.revealed; });
-            reveal.textContent = state.revealed ? tr("hideAnswer") : tr("showAnswer");
-            try { if (window.PQSound) PQSound.play("energy"); } catch (e) {}
+        // Состояние кнопки определяем по самому слоту ответа, а не по общей
+        // переменной: панель может перерисовываться, и тогда флажок расходится
+        // с тем, что видно на экране. Класс is-hidden дублирует атрибут hidden
+        // (у .pq-answer-value задан display:inline-flex, который перекрывал hidden).
+        panel.querySelectorAll(".pq-solver-reveal").forEach((reveal) => {
+            reveal.addEventListener("click", () => {
+                const slotWrap = reveal.closest ? reveal.closest(".pq-answer-slot") : null;
+                const slot = (slotWrap && slotWrap.querySelector(".pq-answer-value"))
+                    || panel.querySelector(".pq-answer-value");
+                const revealed = slot ? slot.hidden : reveal.getAttribute("aria-expanded") !== "true";
+                state.revealed = revealed;
+                if (slot) {
+                    slot.hidden = !revealed;
+                    slot.classList.toggle("is-hidden", !revealed);
+                }
+                panel.querySelectorAll(".pq-step-answer").forEach((el) => {
+                    el.hidden = !revealed;
+                    el.classList.toggle("is-hidden", !revealed);
+                });
+                reveal.setAttribute("aria-expanded", String(revealed));
+                reveal.textContent = revealed ? tr("hideAnswer") : tr("showAnswer");
+                try { if (window.PQSound) PQSound.play("energy"); } catch (e) {}
+            });
         });
     }
 
     function levelConfigFor(levelId) {
+        try {
+            if (typeof getLevelConfig === "function") {
+                const cfg = getLevelConfig(levelId);
+                if (cfg) return cfg;
+            }
+        } catch (e) {}
         try {
             if (typeof LEVELS_CONFIG === "undefined" || !Array.isArray(LEVELS_CONFIG)) return null;
             return LEVELS_CONFIG.find((l) => String(l.id) === String(levelId)) || null;
         } catch (e) { return null; }
     }
 
-    function levelPool(levelId) {
+    function allTasksForTheory() {
         try {
             if (typeof Teacher === "undefined" || typeof Teacher.getAllTasks !== "function") return [];
+            return Teacher.getAllTasks() || [];
+        } catch (e) { return []; }
+    }
+
+    // Задания строго по теме именно этого урока (а не по широкой теме главы):
+    //   tier 0 — привязаны к уроку: topic === "lesson:<id>" (7 кл. и задания
+    //            учителя) или topic === "custom:<id>" (урок учителя);
+    //   tier 1 — параграф урока: topic === chapter ("p12" в 8–9 кл.) или
+    //            лабораторная работа: topic === kind ("lab3");
+    //   tier 2 — тема из конфига уровня, которая встречается только у этого
+    //            уровня (например, "safety" у урока техники безопасности).
+    // Широкие темы главы 7 класса ("kinematics", "pressure", …) сюда не входят:
+    // из-за них раньше на уроках §21–§29 показывалась одна и та же задача
+    // про давление бруска.
+    function strictLevelTasks(levelId) {
+        const cfg = levelConfigFor(levelId);
+        const all = allTasksForTheory();
+        if (!cfg || !all.length) return [];
+        const idStr = String(levelId);
+        const lessonKey = idStr.indexOf("custom:") === 0 ? idStr : "lesson:" + idStr;
+        const topicUse = {};
+        try {
+            if (typeof LEVELS_CONFIG !== "undefined" && Array.isArray(LEVELS_CONFIG)) {
+                LEVELS_CONFIG.forEach((l) => (l.topics || []).forEach((t) => { topicUse[t] = (topicUse[t] || 0) + 1; }));
+            }
+        } catch (e) {}
+        const byTier = new Map();
+        const add = (task, tier) => {
+            if (!task || !task.id) return;
+            const key = String(task.id);
+            if (!byTier.has(key) || tier < byTier.get(key).tier) byTier.set(key, { task, tier });
+        };
+        all.forEach((task) => {
+            if (!task) return;
+            if (task.topic === lessonKey) add(task, 0);
+            else if (cfg.chapter && /^p\d+$/.test(String(cfg.chapter)) && task.topic === cfg.chapter) add(task, 1);
+            else if (cfg.kind && /^lab\d+$/.test(String(cfg.kind)) && task.topic === cfg.kind) add(task, 1);
+            else if (Array.isArray(cfg.topics) && cfg.topics.indexOf(task.topic) >= 0 && topicUse[task.topic] === 1) add(task, 2);
+        });
+        return Array.from(byTier.values()).sort((a, b) => a.tier - b.tier);
+    }
+
+    // Широкий пул уровня (тема главы + задания урока) — запасной вариант,
+    // только если у урока нет собственных заданий.
+    function levelPool(levelId) {
+        try {
             const cfg = levelConfigFor(levelId);
             const topics = (cfg && Array.isArray(cfg.topics)) ? cfg.topics : [];
-            const lessonKey = "lesson:" + String(levelId);
-            return Teacher.getAllTasks().filter((t) => t && (
+            const idStr = String(levelId);
+            const lessonKey = idStr.indexOf("custom:") === 0 ? idStr : "lesson:" + idStr;
+            return allTasksForTheory().filter((t) => t && (
                 t.topic === lessonKey || topics.indexOf(t.topic) >= 0
             ));
         } catch (e) { return []; }
     }
 
-    // Пример задачи уровня: расчётная задача с числовыми данными.
-    // Выбор детерминированный и не зависит от языка интерфейса — считаем «Дано»
-    // по русскому тексту, чтобы пример не менялся при переключении языка.
+    function scoreTheoryCandidate(row, index) {
+        const task = row.task;
+        const ruText = task.question && typeof task.question === "object"
+            ? (task.question.ru || task.question.en || task.question.kk || "")
+            : String(task.question || "");
+        let givens = 0;
+        try { givens = parseGivens(ruText, task).length; } catch (e) { givens = 0; }
+        const numericAnswer = Number.isFinite(Number(task.correctAnswer));
+        let score = (3 - Math.min(row.tier || 3, 3)) * 4
+            + Math.min(givens, 4) * 6 + (givens >= 2 ? 12 : 0) + (givens >= 1 ? 4 : 0)
+            + (task.type === "numeric" ? 6 : 0) + (numericAnswer ? 6 : 0);
+        if (taskFormula(task)) score += 10;
+        else if (conspectFormulas(task.topic).length) score += 6;
+        // Разбор примера должен сходиться: подстановка даёт верный ответ.
+        try {
+            const data = analyze(task);
+            if (data && data.reliable && data.givens.length) score += 20;
+            if (data && data.genericFormula) score -= 25;
+        } catch (e) {}
+        return { task, tier: row.tier, givens, score, index };
+    }
+
+    function pickTheoryCandidate(rows) {
+        const scored = rows.map(scoreTheoryCandidate);
+        const calculational = scored.filter((row) => row.givens > 0
+            || (row.task.type === "numeric" && Number.isFinite(Number(row.task.correctAnswer))));
+        const usable = calculational.length ? calculational : scored;
+        usable.sort((a, b) => (b.score - a.score) || ((a.tier || 3) - (b.tier || 3)) || (a.index - b.index));
+        return usable[0] || null;
+    }
+
+    // Пример задачи уровня: задача строго по теме урока (см. strictLevelTasks),
+    // предпочтительно расчётная. «Дано» считаем по русскому тексту, чтобы
+    // пример не менялся при переключении языка.
     const sampleCache = {};
     function theorySample(levelId) {
         const key = String(levelId);
         if (Object.prototype.hasOwnProperty.call(sampleCache, key)) return sampleCache[key];
-        const pool = levelPool(levelId);
-        const scored = pool.map((task) => {
-            const ruText = task.question && typeof task.question === "object"
-                ? (task.question.ru || task.question.en || task.question.kk || "")
-                : String(task.question || "");
-            let givens = 0;
-            try { givens = parseGivens(ruText, task).length; } catch (e) { givens = 0; }
-            const hasFormula = !!taskFormula(task);
-            const numericAnswer = Number.isFinite(Number(task.correctAnswer));
-            const score = givens * 6 + (givens >= 2 ? 12 : 0) + (numericAnswer ? 6 : 0)
-                + (hasFormula ? 4 : 0) + (task.type === "numeric" ? 3 : 0);
-            return { task, score, givens };
-        }).filter((row) => row.givens > 0 || row.task.type === "numeric");
-        scored.sort((a, b) => b.score - a.score);
-        const result = (scored[0] && scored[0].task) || pool[0] || null;
+        const strict = strictLevelTasks(levelId).map((row, index) => ({ task: row.task, tier: row.tier, index }));
+        let result = null;
+        const picked = strict.length ? pickTheoryCandidate(strict) : null;
+        if (picked) result = picked.task;
+        if (!result) {
+            const broad = levelPool(levelId).map((task, index) => ({ task, tier: 3, index }));
+            const broadPicked = broad.length ? pickTheoryCandidate(broad) : null;
+            result = (broadPicked && broadPicked.task) || (broad[0] && broad[0].task) || null;
+        }
         sampleCache[key] = result;
         return result;
     }
@@ -88283,10 +88662,16 @@ const AssignHQ = {
             const norm = clean.replace(/\s+/g, "");
             if (!list.some((item) => item.replace(/\s+/g, "") === norm)) list.push(clean);
         };
-        levelPool(levelId).forEach((task) => push(pick(task.formula)));
-        if (list.length < 3) {
-            const grade = Number(window.CURRENT_GRADE) || 7;
-            (CURRICULUM[grade] || CURRICULUM[7]).forEach((f) => { if (list.length < 6) push(f); });
+        // Формулы параграфа этого урока: сначала конспект главы, затем
+        // формулы собственных заданий урока. Чужие темы главы и общая
+        // подборка по классу в карточку не попадают.
+        const cfg = levelConfigFor(levelId);
+        if (cfg && cfg.chapter && /^p\d+$/.test(String(cfg.chapter))) {
+            conspectFormulas(cfg.chapter).forEach(push);
+        }
+        strictLevelTasks(levelId).forEach((row) => push(pick(row.task.formula)));
+        if (!list.length) {
+            levelPool(levelId).forEach((task) => push(pick(task.formula)));
         }
         return list.slice(0, 8);
     }
@@ -88369,6 +88754,8 @@ const AssignHQ = {
         renderTheory,
         renderTheoryFormulas,
         theorySampleId,
+        strictLevelTasks,
+        levelFormulas,
         analyze,
         parseGivens,
         _tokenize: tokenize,
@@ -88462,7 +88849,7 @@ const AssignHQ = {
     const SAMPLES = {
         7: [
             {
-                id: "density", topics: ["p4", "p5", "p6"],
+                id: "density", topics: ["p11", "p12", "p13"],
                 title: { ru: "Плотность вещества", kk: "Заттың тығыздығы", en: "Density of matter" },
                 given: [["m", "780 г"], ["V", "100 см³"]],
                 si: [["m", "0,78 кг"], ["V", "1·10⁻⁴ м³"]],
@@ -88619,7 +89006,7 @@ const AssignHQ = {
                 answer: "a = 6 м/с²"
             },
             {
-                id: "momentum", topics: ["p14", "p15", "p16", "p17", "p18"],
+                id: "momentum", topics: ["p20", "p21"],
                 title: { ru: "Закон сохранения импульса", kk: "Импульстің сақталу заңы", en: "Momentum conservation" },
                 given: [["m₁", "4 кг"], ["v₁", "6 м/с"], ["m₂", "4 кг"], ["v₂", "−1 м/с"]],
                 si: [["m₁", "4 кг"], ["v₁", "6 м/с"], ["m₂", "4 кг"], ["v₂", "−1 м/с"]],

@@ -115,6 +115,7 @@ Object.assign(RPG, {
                         <h2 id="mission-title"></h2>
                         <p class="rpg-mission-sub" id="mission-sub"></p>
                         <div class="rpg-mission-meta" id="mission-meta"></div>
+                        <div id="mission-task-count"></div>
                         <div class="rpg-mission-grid" id="mission-grid"></div>
                         <div class="rpg-mission-foot">
                             <div class="rpg-foot-actions">
@@ -180,6 +181,7 @@ Object.assign(RPG, {
             missionTitle: document.getElementById("mission-title"),
             missionSub: document.getElementById("mission-sub"),
             missionMeta: document.getElementById("mission-meta"),
+            missionTaskCount: document.getElementById("mission-task-count"),
             missionGrid: document.getElementById("mission-grid"),
             missionStart: document.getElementById("mission-start"),
             missionCancel: document.getElementById("mission-cancel"),
@@ -232,6 +234,11 @@ Object.assign(RPG, {
             const missionCard = e.target.closest(".rpg-mission-card");
             if (missionCard) {
                 R.selectBriefingMission(missionCard.getAttribute("data-mission"));
+                return;
+            }
+            const taskCountBtn = e.target.closest("[data-task-count]");
+            if (taskCountBtn) {
+                R.selectBriefingTaskCount(taskCountBtn.getAttribute("data-task-count"));
                 return;
             }
         });
@@ -485,20 +492,73 @@ Object.assign(RPG, {
     },
 
     /* ---------------- БРИФИНГ МИССИИ ---------------- */
-    openBriefing(levelId, assignmentCode = "") {
+    // Сколько заданий доступно на этом уроке (для подписанного числа в чипе
+    // и отключения варианта «20», если в пуле столько нет).
+    briefingTaskAvailable(levelId, cfg) {
+        try {
+            if (typeof Teacher === "undefined" || typeof Teacher.getAllTasks !== "function" || !cfg) return 0;
+            const idStr = String(levelId);
+            const lessonKey = idStr.indexOf("custom:") === 0 ? idStr : "lesson:" + idStr;
+            return Teacher.getAllTasks().filter(t => t && (
+                t.topic === lessonKey || (cfg.topics || []).includes(t.topic)
+            )).length;
+        } catch (e) { return 0; }
+    },
+
+    openBriefing(levelId, assignmentCode = "", taskCount = null) {
         let cfg = null;
         try { cfg = getLevelConfig(levelId); } catch (e) {}
         if (!cfg) {
             // Неизвестный уровень — не мешаем оригинальной логике
-            try { this.orig.startLevel.call(Game, levelId, assignmentCode || ""); } catch (e) {}
+            try { this.orig.startLevel.call(Game, levelId, assignmentCode || "", taskCount || null); } catch (e) {}
             return;
         }
         const key = String(levelId);
         let selected = this.state.lastMission[key] || this.recommendedMission(levelId);
         if (!MISSIONS_BY_ID[selected]) selected = this.recommendedMission(levelId);
-        this._briefing = { levelId, code: assignmentCode || "", selected };
+        // Число заданий: назначение учителя блокирует выбор ученика.
+        let chosen = 20;
+        let locked = false;
+        try {
+            if (typeof Storage !== "undefined" && Storage.resolveTaskCount) {
+                chosen = Storage.resolveTaskCount(assignmentCode || "", taskCount);
+                locked = !!(assignmentCode && Storage.getAssignmentTaskCount
+                    && Storage.getAssignmentTaskCount(assignmentCode) !== null);
+            } else if (taskCount === 10 || taskCount === 20) {
+                chosen = taskCount;
+            }
+        } catch (e) {}
+        const available = this.briefingTaskAvailable(levelId, cfg);
+        if (!locked && available > 0 && available < chosen) chosen = available >= 10 ? 10 : chosen;
+        this._briefing = {
+            levelId, code: assignmentCode || "", selected,
+            taskCount: chosen, taskCountLocked: locked, taskCountAvailable: available
+        };
         this.renderBriefing();
         if (this.dom.missionModal) this.dom.missionModal.classList.add("active");
+    },
+
+    effectiveBriefingTaskCount(b) {
+        const chosen = (b && (b.taskCount === 10 || b.taskCount === 20)) ? b.taskCount : 20;
+        const available = b && Number(b.taskCountAvailable) > 0 ? Number(b.taskCountAvailable) : 0;
+        return available ? Math.min(chosen, available) : chosen;
+    },
+
+    selectBriefingTaskCount(value) {
+        const b = this._briefing;
+        if (!b || b.taskCountLocked) return;
+        const n = Number(value);
+        if (n !== 10 && n !== 20) return;
+        if (n === 20 && Number(b.taskCountAvailable) > 0 && Number(b.taskCountAvailable) < 20) return;
+        b.taskCount = n;
+        try { if (typeof Storage !== "undefined" && Storage.setTaskCountPreference) Storage.setTaskCountPreference(n); } catch (e) {}
+        document.querySelectorAll("#mission-task-count [data-task-count]").forEach(btn => {
+            const on = Number(btn.getAttribute("data-task-count")) === n;
+            btn.classList.toggle("selected", on);
+            btn.setAttribute("aria-checked", String(on));
+        });
+        const chip = document.getElementById("mission-task-chip");
+        if (chip) chip.textContent = `❓ ${this.effectiveBriefingTaskCount(b)} ${rpgT("questionsWord")}`;
     },
 
     renderBriefing() {
@@ -506,7 +566,7 @@ Object.assign(RPG, {
         if (!b) return;
         let cfg = null;
         try { cfg = getLevelConfig(b.levelId); } catch (e) {}
-        const tasksTotal = Math.max(1, Number(cfg && cfg.tasksTotal) || 20);
+        const tasksTotal = Math.max(1, this.effectiveBriefingTaskCount(b));
         const progress = Storage.getProgress();
         const levelRecord = progress.completedLevels[b.levelId];
         const levelStars = levelRecord && levelRecord.stars ? levelRecord.stars : 0;
@@ -536,11 +596,35 @@ Object.assign(RPG, {
                 : "";
             this.dom.missionMeta.innerHTML = `
                 <span class="rpg-chip">📚 ${rpgT("levelWord")} ${escapeHtml(String(levelIdDisplay(b.levelId)))}</span>
-                <span class="rpg-chip">❓ ${tasksTotal} ${rpgT("questionsWord")}</span>
+                <span class="rpg-chip" id="mission-task-chip">❓ ${tasksTotal} ${rpgT("questionsWord")}</span>
                 ${limitsChip}
                 <span class="rpg-chip gold">${rpgStars(levelStars)} ${escapeHtml(rpgT("bestWord"))}</span>
                 <span class="rpg-chip pink">🧬 ${rpgT("levelShortCap")} ${this.state.level}</span>
             `;
+        }
+
+        if (this.dom.missionTaskCount) {
+            const chosen = (b.taskCount === 10 || b.taskCount === 20) ? b.taskCount : 20;
+            const available = Number(b.taskCountAvailable) > 0 ? Number(b.taskCountAvailable) : 0;
+            const option = (n, hintKey) => {
+                const selected = chosen === n;
+                const disabled = b.taskCountLocked || (n === 20 && available > 0 && available < 20);
+                return `<button type="button" class="pq-task-count-btn${selected ? " selected" : ""}" data-task-count="${n}" role="radio" aria-checked="${selected}"${disabled ? " disabled" : ""}><b>${n}</b><small>${escapeHtml(rpgT(hintKey))}</small></button>`;
+            };
+            const note = b.taskCountLocked
+                ? `<p class="pq-task-count-note">🔒 ${escapeHtml(rpgT("taskCountAssigned", chosen))}</p>`
+                : (available > 0 && available < 20
+                    ? `<p class="pq-task-count-note">${escapeHtml(rpgT("taskCountAvailable", available))}</p>`
+                    : "");
+            this.dom.missionTaskCount.innerHTML = `
+                <div class="pq-task-count">
+                    <div class="pq-task-count-label">❓ ${escapeHtml(rpgT("taskCountLabel"))}</div>
+                    <div class="pq-task-count-options" role="radiogroup" aria-label="${escapeHtml(rpgT("taskCountLabel"))}">
+                        ${option(10, "taskCount10Hint")}
+                        ${option(20, "taskCount20Hint")}
+                    </div>
+                    ${note}
+                </div>`;
         }
 
         if (this.dom.missionGrid) {
@@ -612,22 +696,24 @@ Object.assign(RPG, {
         const missionId = b.selected;
         const levelId = b.levelId;
         const code = b.code;
+        const taskCount = (b.taskCount === 10 || b.taskCount === 20) ? b.taskCount : null;
         this.closeBriefing();
-        this.startMission(levelId, code, missionId);
+        this.startMission(levelId, code, missionId, taskCount);
     },
 
-    startMission(levelId, assignmentCode, missionId) {
+    startMission(levelId, assignmentCode, missionId, taskCount) {
         const id = MISSIONS_BY_ID[missionId] ? missionId : "defense";
         if (this.state) {
             this.state.lastMission[String(levelId)] = id;
             this.saveSoon();
         }
+        const chosenCount = (taskCount === 10 || taskCount === 20) ? taskCount : null;
         try {
             if (typeof Game.__startLevelWithMission === "function") {
-                Game.__startLevelWithMission(levelId, assignmentCode || "", id);
+                Game.__startLevelWithMission(levelId, assignmentCode || "", id, chosenCount);
             } else {
-                this.beginRun(levelId, id);
-                this.orig.startLevel.call(Game, levelId, assignmentCode || "");
+                this.beginRun(levelId, id, chosenCount);
+                this.orig.startLevel.call(Game, levelId, assignmentCode || "", chosenCount);
                 this.applyMission(Game);
             }
         } catch (e) {

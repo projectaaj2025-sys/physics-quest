@@ -394,12 +394,16 @@ function setupMainMenu() {
         limitsGrid.addEventListener("change", () => {
             const hintsSelect = document.getElementById("profile-hints");
             const attemptsSelect = document.getElementById("profile-attempts");
+            const tasksSelect = document.getElementById("profile-tasks");
             const limits = Storage.setQuestLimits({
                 hints: hintsSelect ? hintsSelect.value : undefined,
                 attempts: attemptsSelect ? attemptsSelect.value : undefined
             });
             if (hintsSelect) hintsSelect.value = String(limits.hints);
             if (attemptsSelect) attemptsSelect.value = String(limits.attempts);
+            if (tasksSelect && typeof Storage.setTaskCountPreference === "function") {
+                tasksSelect.value = String(Storage.setTaskCountPreference(tasksSelect.value));
+            }
             showNotification(I18n.t("questLimitsSaved"), "success");
         });
     }
@@ -1108,8 +1112,12 @@ function showProfile() {
     const limits = Storage.getQuestLimits();
     const hintsSelect = document.getElementById("profile-hints");
     const attemptsSelect = document.getElementById("profile-attempts");
+    const tasksSelect = document.getElementById("profile-tasks");
     if (hintsSelect) hintsSelect.value = String(limits.hints);
     if (attemptsSelect) attemptsSelect.value = String(limits.attempts);
+    if (tasksSelect && typeof Storage.getTaskCountPreference === "function") {
+        tasksSelect.value = String(Storage.getTaskCountPreference());
+    }
     renderRocketGrid();
     updateProfileNotesDownload();
     showScreen("profile-screen");

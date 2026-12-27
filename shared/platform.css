@@ -1157,6 +1157,12 @@ body.pq-print-open { overflow: hidden; }
     display: inline-flex; align-items: baseline; gap: 8px; padding: 9px 14px; border-radius: 11px;
     background: rgba(72, 214, 148, .12); border: 1px solid rgba(72, 214, 148, .4); color: #d8ffe9;
 }
+/* display у .pq-answer-value перекрывал атрибут hidden — ответ был виден
+   всегда, и кнопка «Показать/Скрыть ответ» не работала. */
+.pq-answer-value[hidden],
+.pq-answer-value.is-hidden,
+.pq-steps li.pq-step-answer[hidden],
+.pq-steps li.pq-step-answer.is-hidden { display: none !important; }
 .pq-answer-label { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #8ff0bd; }
 .pq-answer-value b { font-size: 17px; color: #7dffb4; }
 .pq-fc-count {

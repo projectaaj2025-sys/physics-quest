@@ -230,6 +230,10 @@ const AssignHQ = {
                 this.wizard.attempts = Number(t.value);
                 return;
             }
+            if (t.id === "as-wiz-task-count" && this.wizard) {
+                this.wizard.taskCount = Number(t.value) === 10 ? 10 : 20;
+                return;
+            }
             if (t.id === "as-wiz-metrics" && this.wizard) {
                 this.wizard.metrics = !!t.checked;
                 this.renderWizard();
@@ -238,6 +242,7 @@ const AssignHQ = {
             if (t.id === "as-quick-class" && this.quickLink) this.quickLink.classId = t.value;
             if (t.id === "as-quick-level" && this.quickLink) this.quickLink.levelId = t.value;
             if (t.id === "as-quick-due" && this.quickLink) this.quickLink.due = String(t.value || "");
+            if (t.id === "as-quick-task-count" && this.quickLink) this.quickLink.taskCount = Number(t.value) === 10 ? 10 : 20;
             if (t.id === "as-file") {
                 const file = t.files && t.files[0];
                 if (file) {
@@ -336,6 +341,7 @@ const AssignHQ = {
                     note: row.note || "",
                     archived: !!row.archivedAt,
                     metrics: !!row.metrics,
+                    taskCount: (typeof Storage.normalizeTaskCount === "function" ? Storage.normalizeTaskCount(row.taskCount) : null),
                     rows: []
                 };
                 map.set(key, batch);
@@ -344,6 +350,9 @@ const AssignHQ = {
             if (!batch.note && row.note) batch.note = row.note;
             if (row.archivedAt) batch.archived = true;
             if (row.metrics) batch.metrics = true;
+            if (!batch.taskCount && typeof Storage.normalizeTaskCount === "function") {
+                batch.taskCount = Storage.normalizeTaskCount(row.taskCount);
+            }
             const own = this.resultsForRow(row, all);
             const status = TeacherHQ.assignmentStatus(row, own);
             batch.rows.push({ row, status: status.status, result: status.result });
@@ -463,6 +472,7 @@ const AssignHQ = {
             batch.className ? `<span class="as-meta-class">👥 ${asEscape(batch.className)}</span>` : `<span class="as-meta-class">👤 ${asEscape(batch.students[0] || rpgT("asSolo"))}</span>`,
             batch.code ? `<span class="as-meta-code">🔑 ${asEscape(batch.code)}</span>` : "",
             `<span class="as-due ${dueClass}">${dueClass === "overdue" ? "⚠️" : "⏳"} ${asEscape(dueText)}</span>`,
+            batch.taskCount ? `<span class="as-meta-metrics" title="${asAttr(rpgT("asTaskCountLabel"))}">❓ ${batch.taskCount}</span>` : "",
             batch.metrics ? `<span class="as-meta-metrics">${asEscape(rpgT("asMetricsChip"))}</span>` : "",
             batch.note ? `<span class="as-meta-note">💬 ${asEscape(batch.note)}</span>` : ""
         ].filter(Boolean).join("");
@@ -742,6 +752,7 @@ const AssignHQ = {
             note: "",
             hints: Storage.getQuestLimits().hints,
             attempts: Storage.getQuestLimits().attempts,
+            taskCount: 20,
             // Метрики вовлечённости — выключены по умолчанию: учитель включает их сам.
             metrics: false,
             result: null
@@ -770,7 +781,8 @@ const AssignHQ = {
             classId: classes[0].id,
             levelId: levels.length ? levels[0].value : "",
             due: "",
-            note: ""
+            note: "",
+            taskCount: 20
         };
         const modal = document.getElementById("as-modal");
         if (!modal) return;
@@ -798,6 +810,13 @@ const AssignHQ = {
             <label class="as-field"><span>${escapeHtml(rpgT("asDue"))}</span>
                 <input type="date" id="as-quick-due" value="${asAttr(quick.due)}">
             </label>
+            <label class="as-field"><span>${escapeHtml(rpgT("asTaskCountLabel"))}</span>
+                <select id="as-quick-task-count">
+                    <option value="10"${Number(quick.taskCount) === 10 ? " selected" : ""}>10</option>
+                    <option value="20"${Number(quick.taskCount) !== 10 ? " selected" : ""}>20</option>
+                </select>
+            </label>
+            <p class="as-hint">${escapeHtml(rpgT("asTaskCountHint"))}</p>
             <label class="as-field"><span>${escapeHtml(rpgT("asNote"))}</span>
                 <input type="text" id="as-quick-note" maxlength="160" value="${asAttr(quick.note)}" placeholder="${escapeHtml(rpgT("asNotePh"))}">
             </label>
@@ -842,6 +861,7 @@ const AssignHQ = {
             className: cls.name,
             assignedAt,
             createdVia: "quick-link",
+            taskCount: Number(quick.taskCount) === 10 ? 10 : 20,
             ...(dueAt ? { dueAt } : {})
         }));
         Storage.save(Storage.KEYS.ASSIGNMENTS, list);
@@ -1039,7 +1059,14 @@ const AssignHQ = {
                             ${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}"${Number(w.attempts) === n ? " selected" : ""}>${n}</option>`).join("")}
                         </select>
                     </label>
+                    <label class="as-field"><span>${escapeHtml(rpgT("asTaskCountLabel"))}</span>
+                        <select id="as-wiz-task-count">
+                            <option value="10"${Number(w.taskCount) === 10 ? " selected" : ""}>10</option>
+                            <option value="20"${Number(w.taskCount) !== 10 ? " selected" : ""}>20</option>
+                        </select>
+                    </label>
                 </div>
+                <p class="as-hint">${escapeHtml(rpgT("asTaskCountHint"))}</p>
                 <p class="as-hint">${escapeHtml(rpgT("asLimitsHint"))}</p>
             </div>
             <div class="as-metrics">
@@ -1084,6 +1111,7 @@ const AssignHQ = {
                 <div><span>${escapeHtml(rpgT("asPreviewWhen"))}</span><b>${asEscape(dueText)}</b></div>
                 ${w.note ? `<div><span>${escapeHtml(rpgT("asNote"))}</span><b>${asEscape(w.note)}</b></div>` : ""}
                 <div><span>${escapeHtml(rpgT("asLimitsTitle"))}</span><b>💡 ${w.hints} · 🎯 ${w.attempts}</b></div>
+                <div><span>${escapeHtml(rpgT("asTaskCountLabel"))}</span><b>❓ ${Number(w.taskCount) === 10 ? 10 : 20}</b></div>
                 <div><span>${escapeHtml(rpgT("asMetricsLabel"))}</span><b>${w.metrics ? "📊 " + escapeHtml(rpgT("asMetricsOn")) : "— " + escapeHtml(rpgT("asMetricsOff"))}</b></div>
             </div>`;
     },
@@ -1115,6 +1143,8 @@ const AssignHQ = {
             const limits = Storage.clampQuestLimits({ hints: w.hints, attempts: w.attempts });
             row.hints = limits.hints;
             row.attempts = limits.attempts;
+            row.taskCount = (typeof Storage.normalizeTaskCount === "function" && Storage.normalizeTaskCount(w.taskCount))
+                || (Number(w.taskCount) === 10 ? 10 : 20);
             if (w.metrics) row.metrics = true;
             list.push(row);
             created.push(row);
@@ -1202,6 +1232,7 @@ const AssignHQ = {
         if (batch.className) lines.push(`${rpgT("asClass")}: ${batch.className}`);
         lines.push(`${rpgT("asCode")}: ${batch.code}`);
         if (batch.dueAt) lines.push(`${rpgT("asDueWord")}: ${rpgDueShort(batch.dueAt)} (${rpgDueLabel(batch.dueAt)})`);
+        if (batch.taskCount) lines.push(`${rpgT("asTaskCountLabel")}: ${batch.taskCount}`);
         if (batch.note) lines.push(`${rpgT("asNote")}: ${batch.note}`);
         const link = this.buildLink(batch);
         if (link) lines.push(`${rpgT("asLink")}: ${link}`);

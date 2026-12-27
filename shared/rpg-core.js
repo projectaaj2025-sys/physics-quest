@@ -669,7 +669,7 @@ const RPG = {
         return this.state.missionRecords[String(levelId) + "|" + missionId] || null;
     },
 
-    beginRun(levelId, missionId) {
+    beginRun(levelId, missionId, taskCount) {
         this.ensureWeekly();
         if (this.run && this.run.blitzInterval) {
             clearInterval(this.run.blitzInterval);
@@ -680,6 +680,7 @@ const RPG = {
             finalized: false,
             mission,
             levelId,
+            taskCount: (taskCount === 10 || taskCount === 20) ? taskCount : null,
             startedAt: Date.now(),
             startCityHealth: null,
             streak: 0,
@@ -759,7 +760,9 @@ const RPG = {
         }
 
         if (mission.id === "boss") {
-            const tasks = Math.max(1, Number(cfg.tasksTotal) || 20);
+            // HP босса — от фактического числа заданий захода (10 или 20),
+            // а не от конфига уровня.
+            const tasks = Math.max(1, Number(game.levelTasksTotal) || Number(cfg.tasksTotal) || 20);
             const hp = Math.max(100, tasks * 20);
             run.boss = { hp, max: hp, dead: false };
         }
@@ -1129,20 +1132,20 @@ const RPG = {
         this.orig.exitLevel = Game.exitLevel;
 
         // Любой внешний запуск уровня теперь ведёт на брифинг миссии.
-        Game.startLevel = function (levelId, assignmentCode) {
+        Game.startLevel = function (levelId, assignmentCode, taskCount) {
             try {
-                R.openBriefing(levelId, assignmentCode || "");
+                R.openBriefing(levelId, assignmentCode || "", taskCount || null);
             } catch (e) {
                 console.error("RPG briefing error", e);
-                return R.orig.startLevel.call(Game, levelId, assignmentCode || "");
+                return R.orig.startLevel.call(Game, levelId, assignmentCode || "", taskCount || null);
             }
         };
 
-        Game.__startLevelWithMission = function (levelId, assignmentCode, missionId) {
-            R.beginRun(levelId, missionId);
+        Game.__startLevelWithMission = function (levelId, assignmentCode, missionId, taskCount) {
+            R.beginRun(levelId, missionId, (taskCount === 10 || taskCount === 20) ? taskCount : null);
             let result;
             try {
-                result = R.orig.startLevel.call(Game, levelId, assignmentCode || "");
+                result = R.orig.startLevel.call(Game, levelId, assignmentCode || "", taskCount || null);
             } catch (e) {
                 console.error("RPG startLevel error", e);
             }
