@@ -244,7 +244,6 @@
             window.addEventListener("focus", this._onFocus);
             document.addEventListener("copy", this._onCopy);
             document.addEventListener("contextmenu", this._onCopy);
-            this.showBadge();
         },
 
         stop() {
@@ -255,7 +254,8 @@
             window.removeEventListener("focus", this._onFocus);
             document.removeEventListener("copy", this._onCopy);
             document.removeEventListener("contextmenu", this._onCopy);
-            if (this.badge) { this.badge.remove(); this.badge = null; }
+            const old = document.getElementById("pq-proctor-badge");
+            if (old) old.remove();
         },
 
         _onVis() {
@@ -263,7 +263,6 @@
             if (document.hidden) {
                 Proctor.tabSwitches += 1;
                 if (!Proctor.awayStart) Proctor.awayStart = Date.now();
-                Proctor.updateBadge();
             } else if (Proctor.awayStart) {
                 Proctor.awayMs += Date.now() - Proctor.awayStart;
                 Proctor.awayStart = 0;
@@ -274,7 +273,6 @@
             if (!Proctor.active) return;
             Proctor.blurCount += 1;
             if (!Proctor.awayStart) Proctor.awayStart = Date.now();
-            Proctor.updateBadge();
         },
 
         _onFocus() {
@@ -288,46 +286,25 @@
         _onCopy() {
             if (!Proctor.active) return;
             Proctor.copyAttempts += 1;
-            Proctor.updateBadge();
         },
 
         snapshot() {
             const away = this.awayMs + (this.awayStart ? Date.now() - this.awayStart : 0);
             const switches = this.tabSwitches;
-            const status = (switches >= 3 || away > 30000 || this.copyAttempts >= 3) ? "alert"
-                : (switches >= 1 || away > 5000 || this.copyAttempts >= 1) ? "warn"
+            const blurs = this.blurCount;
+            const copies = this.copyAttempts;
+            const status = (switches >= 3 || blurs >= 4 || away > 30000 || copies >= 3) ? "alert"
+                : (switches >= 1 || blurs >= 1 || away > 5000 || copies >= 1) ? "warn"
                 : "ok";
             return {
                 active: this.active,
                 tabSwitches: switches,
-                blurCount: this.blurCount,
+                blurCount: blurs,
                 awaySec: Math.round(away / 1000),
-                copyAttempts: this.copyAttempts,
+                copyAttempts: copies,
                 durationSec: this.startedAt ? Math.round((Date.now() - this.startedAt) / 1000) : 0,
                 status
             };
-        },
-
-        showBadge() {
-            if (this.badge) this.badge.remove();
-            const el = document.createElement("div");
-            el.id = "pq-proctor-badge";
-            el.style.cssText = "position:fixed;bottom:14px;right:14px;z-index:9999;background:rgba(15,23,42,.88);color:#fff;padding:6px 12px;border-radius:999px;font:600 12px/1.2 system-ui,sans-serif;border:1px solid rgba(56,189,248,.5);pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.35);";
-            el.textContent = "🛡 Прокторинг активен";
-            document.body.appendChild(el);
-            this.badge = el;
-        },
-
-        updateBadge() {
-            if (!this.badge) return;
-            const snap = this.snapshot();
-            if (snap.status === "alert") {
-                this.badge.style.borderColor = "#ef4444";
-                this.badge.textContent = `⚠ Прокторинг · переключений: ${snap.tabSwitches}`;
-            } else if (snap.status === "warn") {
-                this.badge.style.borderColor = "#f59e0b";
-                this.badge.textContent = `🛡 Прокторинг · переключений: ${snap.tabSwitches}`;
-            }
         }
     };
 
@@ -703,7 +680,8 @@
             tbody.innerHTML = rows.map(r => {
                 const p = r.proctor || {};
                 const pCls = p.status === "alert" ? "pq-p-alert" : p.status === "warn" ? "pq-p-warn" : "pq-p-ok";
-                const pLabel = !p.active ? "—" : p.status === "alert" ? `⚠ Подозр. (вкл: ${p.tabSwitches}, ${p.awaySec}с)` : p.status === "warn" ? `Вним. (вкл: ${p.tabSwitches}, ${p.awaySec}с)` : `✓ Чисто`;
+                const pDetails = `вкл: ${p.tabSwitches || 0} · окон: ${p.blurCount || 0} · копир: ${p.copyAttempts || 0} · ${p.awaySec || 0}с`;
+                const pLabel = !p.active ? "—" : p.status === "alert" ? `⚠ Подозр. (${pDetails})` : p.status === "warn" ? `Вним. (${pDetails})` : `✓ Чисто (${pDetails})`;
                 const dt = r.date ? new Date(r.date).toLocaleString() : "—";
                 return `<tr>
                     <td><b>${esc(r.studentName)}</b></td>
