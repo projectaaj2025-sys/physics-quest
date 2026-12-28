@@ -504,20 +504,37 @@
                 const levelToken = parts[1] || "";
                 const due = parts[2] && parts[2] !== "-" ? parts[2] : "";
                 const proctorOn = parts[3] !== "0";
-                const title = parts.slice(4).join(".") || "";
+                let taskCount = 20;
+                let title = "";
+                if (parts[4] === "10" || parts[4] === "20") {
+                    taskCount = Number(parts[4]);
+                    title = parts.slice(5).join(".") || "";
+                } else {
+                    title = parts.slice(4).join(".") || "";
+                }
                 if (!code || !levelToken) return false;
                 try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
                 const glm = levelToken.match(/^g([789])l(\d{1,2})$/i);
-                const levelId = glm ? `g${glm[1]}:${parseInt(glm[2], 10)}` : levelToken;
-                const active = { code, levelId, due, proctor: proctorOn, title, open: true };
+                const levelNum = glm ? parseInt(glm[2], 10) : parseInt(levelToken, 10);
+                const levelId = glm ? `g${glm[1]}:${levelNum}` : levelToken;
+                const active = { code, levelId, due, proctor: proctorOn, taskCount, title, open: true };
                 saveJson(KEYS.ACTIVE, active);
                 this.ensureMqtt();
-                this.askStudentName(title ? `Урок: ${title}. Введите имя и фамилию:` : "Введите имя и фамилию для прохождения урока:", () => {
+                const subtitle = title
+                    ? `Урок: ${title} (${taskCount} вопр.). Введите имя и фамилию:`
+                    : `Урок (${taskCount} вопр.). Введите имя и фамилию:`;
+                this.askStudentName(subtitle, () => {
                     if (proctorOn) Proctor.start(code);
                     try {
-                        if (typeof startLevel === "function" && glm) startLevel(parseInt(glm[2], 10));
-                        else if (typeof showLevelSelect === "function") showLevelSelect();
-                    } catch (e) {}
+                        if (typeof Game !== "undefined" && Game && typeof Game.startLevel === "function" && Number.isFinite(levelNum)) {
+                            Game.startLevel(levelNum, code, taskCount);
+                        } else if (typeof showLevelSelect === "function") {
+                            showLevelSelect();
+                        }
+                    } catch (e) {
+                        console.warn("AssignLive startLevel failed", e);
+                        if (typeof showLevelSelect === "function") showLevelSelect();
+                    }
                 });
                 return true;
             }
@@ -551,6 +568,11 @@
                     <select id="pq-open-level">
                         ${options.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("") || `<option value="g8:1">[8] #1</option>`}
                     </select>
+                    <label>Количество вопросов</label>
+                    <select id="pq-open-count">
+                        <option value="10" selected>10 вопросов</option>
+                        <option value="20">20 вопросов</option>
+                    </select>
                     <label>Название (необязательно)</label>
                     <input type="text" id="pq-open-title" maxlength="60" placeholder="Например: Контрольная 8А">
                     <label style="display:flex;align-items:center;gap:8px;margin:4px 0 12px;font-size:13px;">
@@ -567,6 +589,7 @@
             bg.querySelector("#pq-open-close").addEventListener("click", () => bg.remove());
             bg.querySelector("#pq-open-create").addEventListener("click", () => {
                 const levelVal = bg.querySelector("#pq-open-level").value || "g8:1";
+                const taskCount = Number(bg.querySelector("#pq-open-count").value) === 20 ? 20 : 10;
                 const title = bg.querySelector("#pq-open-title").value.trim();
                 const proctor = bg.querySelector("#pq-open-proctor").checked;
                 const code = "OP" + rand(6);
@@ -576,8 +599,8 @@
                 const base = (typeof AssignHQ !== "undefined" && AssignHQ.baseUrl)
                     ? AssignHQ.baseUrl(grade)
                     : `${location.origin}${location.pathname.replace(/[^/]*$/, "")}play.html?grade=${grade}`;
-                const link = `${base}#open=${code}.${token}.-.${proctor ? "1" : "0"}.${encodeURIComponent(title)}`;
-                const room = { code, levelId: levelVal, title: title || levelVal, proctor, link, createdAt: new Date().toISOString() };
+                const link = `${base}#open=${code}.${token}.-.${proctor ? "1" : "0"}.${taskCount}.${encodeURIComponent(title)}`;
+                const room = { code, levelId: levelVal, taskCount, title: title || levelVal, proctor, link, createdAt: new Date().toISOString() };
                 const rooms = this.rooms();
                 rooms.unshift(room);
                 this.saveRooms(rooms);
