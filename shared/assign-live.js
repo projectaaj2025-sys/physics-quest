@@ -606,9 +606,10 @@
         },
 
         mountTeacherUI() {
-            const container = document.getElementById("teacher-screen") || document.querySelector(".teacher-assignments-panel");
-            if (!container || document.getElementById("pq-live-panel")) return;
-            const anchor = document.getElementById("as-shell") || document.getElementById("teacher-assignments") || container;
+            const screen = document.getElementById("teacher-screen");
+            if (!screen || document.getElementById("pq-live-panel")) return;
+            const inner = screen.querySelector(".teacher-inner") || screen;
+            const tabs = inner.querySelector(".teacher-tabs");
             const bar = document.createElement("div");
             bar.id = "pq-live-bar";
             bar.className = "pq-live-bar";
@@ -643,8 +644,13 @@
                     </table>
                 </div>`;
 
-            anchor.parentNode.insertBefore(bar, anchor);
-            anchor.parentNode.insertBefore(panel, anchor);
+            if (tabs && tabs.parentNode === inner) {
+                inner.insertBefore(bar, tabs);
+                inner.insertBefore(panel, tabs);
+            } else {
+                inner.insertBefore(panel, inner.firstChild);
+                inner.insertBefore(bar, inner.firstChild);
+            }
 
             bar.querySelector("#pq-btn-open-qr").addEventListener("click", () => this.openCreateModal());
             bar.querySelector("#pq-btn-live-refresh").addEventListener("click", () => {
@@ -757,6 +763,8 @@
                 };
                 window._pqLiveShowScreen = true;
             }
+            // Mount immediately inside #teacher-screen .teacher-inner so it is always visible
+            setTimeout(() => this.mountTeacherUI(), 150);
             // Check URL hash for #open=... or #a=...
             setTimeout(() => this.handleOpenHash(), 600);
         }
