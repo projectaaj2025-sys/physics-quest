@@ -86,9 +86,9 @@
         const body = [id >> 8, id & 255].concat(strField(topic), [0]);
         return buildPacket(0x82, body);
     }
-    function encodePublish(topic, payload) {
+    function encodePublish(topic, payload, retain) {
         const body = strField(topic).concat(Array.from(utf8(payload)));
-        return buildPacket(0x30, body);
+        return buildPacket(retain ? 0x31 : 0x30, body);
     }
     function parsePackets(buf, onMessage) {
         let offset = 0;
@@ -197,10 +197,10 @@
                     try { ws.send(encodeSubscribe(subId++, topic)); } catch (e) {}
                 }
             },
-            publish(topic, obj) {
+            publish(topic, obj, retain) {
                 if (connected && ws && ws.readyState === 1) {
                     try {
-                        ws.send(encodePublish(topic, JSON.stringify(obj)));
+                        ws.send(encodePublish(topic, JSON.stringify(obj), !!retain));
                         return true;
                     } catch (e) { return false; }
                 }
@@ -368,17 +368,26 @@
 
         subscribeAllTeacherTopics() {
             const client = this.ensureMqtt();
-            this.rooms().forEach(r => { if (r && r.code) client.subscribe("pq/assign/" + r.code); });
+            this.rooms().forEach(r => {
+                if (r && r.code) {
+                    client.subscribe("pq/assign/" + r.code);
+                    client.subscribe("pq/assign/" + r.code + "/r/#");
+                }
+            });
             try {
                 const assigns = (typeof Storage !== "undefined" && Storage.getAssignments) ? Storage.getAssignments() : [];
                 assigns.forEach(a => {
                     const code = a && a.assignmentCode ? String(a.assignmentCode).toUpperCase() : "";
-                    if (code) client.subscribe("pq/assign/" + code);
+                    if (code) {
+                        client.subscribe("pq/assign/" + code);
+                        client.subscribe("pq/assign/" + code + "/r/#");
+                    }
                 });
             } catch (e) {}
         },
 
         onMqttMessage(topic, raw) {
+            if (!raw) return;
             let data = null;
             try { data = JSON.parse(raw); } catch (e) { return; }
             if (!data || data.type !== "pq-result" || !data.id) return;
@@ -397,7 +406,10 @@
             if (!pending.length || !this.mqtt || !this.mqtt.isConnected()) return;
             const rest = [];
             pending.forEach(item => {
-                if (!this.mqtt.publish("pq/assign/" + item.room, item.payload)) rest.push(item);
+                const topic = item.payload && item.payload.id
+                    ? `pq/assign/${item.room}/r/${item.payload.id}`
+                    : `pq/assign/${item.room}`;
+                if (!this.mqtt.publish(topic, item.payload, true)) rest.push(item);
             });
             saveJson(KEYS.PENDING, rest);
         },
@@ -427,7 +439,9 @@
                 proctor
             };
             const client = this.ensureMqtt();
-            const sent = client.publish("pq/assign/" + room, payload);
+            // Retained message on a unique per-submission topic so the teacher
+            // receives all results even if their tab was closed during the lesson.
+            const sent = client.publish(`pq/assign/${room}/r/${payload.id}`, payload, true);
             if (!sent) {
                 const pending = loadJson(KEYS.PENDING, []);
                 pending.push({ room, payload });
